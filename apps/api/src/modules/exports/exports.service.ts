@@ -49,8 +49,95 @@ function ensurePdfConfigured(): void {
   pdfConfigured = true;
 }
 
-const EXCEL_INR_NUMFMT = '#,##,##0.00';
+const EXCEL_INR_NUMFMT = '₹#,##,##0.00;-₹#,##,##0.00';
 const indianIntFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, { maximumFractionDigits: 0 });
+
+const EXCEL_COLORS = {
+  BRAND: 'FF0F766E',
+  INK: 'FF0F172A',
+  MUTED: 'FF64748B',
+  WHITE: 'FFFFFFFF',
+  SUBTITLE_BG: 'FFF1F5F9',
+  ZEBRA_BG: 'FFF8FAFC',
+  BORDER: 'FFE2E8F0',
+  IN: 'FF059669',
+  OUT: 'FFE11D48',
+  WARN: 'FFB45309',
+  TOTAL_BG: 'FFF0FDFA',
+} as const;
+
+const EXCEL_THIN_BORDER = {
+  top: { style: 'thin' as const, color: { argb: EXCEL_COLORS.BORDER } },
+  bottom: { style: 'thin' as const, color: { argb: EXCEL_COLORS.BORDER } },
+  left: { style: 'thin' as const, color: { argb: EXCEL_COLORS.BORDER } },
+  right: { style: 'thin' as const, color: { argb: EXCEL_COLORS.BORDER } },
+};
+
+function styleExcelBanner(
+  sheet: ExcelJS.Worksheet,
+  title: string,
+  subtitle: string,
+  columnCount: number,
+): void {
+  const titleRow = sheet.addRow([title]);
+  titleRow.height = 28;
+  sheet.mergeCells(titleRow.number, 1, titleRow.number, columnCount);
+  const titleCell = titleRow.getCell(1);
+  titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: EXCEL_COLORS.WHITE } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORS.BRAND } };
+  titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+  const subRow = sheet.addRow([subtitle]);
+  subRow.height = 20;
+  sheet.mergeCells(subRow.number, 1, subRow.number, columnCount);
+  const subCell = subRow.getCell(1);
+  subCell.font = { name: 'Calibri', size: 10, color: { argb: EXCEL_COLORS.MUTED } };
+  subCell.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: EXCEL_COLORS.SUBTITLE_BG },
+  };
+  subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+}
+
+function styleExcelHeaderRow(
+  row: ExcelJS.Row,
+  rightAlignedCols: ReadonlySet<number>,
+  columnCount: number,
+): void {
+  row.height = 24;
+  for (let col = 1; col <= columnCount; col += 1) {
+    const cell = row.getCell(col);
+    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: EXCEL_COLORS.WHITE } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORS.BRAND } };
+    cell.alignment = {
+      vertical: 'middle',
+      horizontal: rightAlignedCols.has(col) ? 'right' : 'left',
+    };
+    cell.border = EXCEL_THIN_BORDER;
+  }
+}
+
+function styleExcelBodyRow(
+  row: ExcelJS.Row,
+  index: number,
+  columnCount: number,
+  rightAlignedCols: ReadonlySet<number>,
+): void {
+  row.height = 20;
+  for (let col = 1; col <= columnCount; col += 1) {
+    const cell = row.getCell(col);
+    cell.font = { name: 'Calibri', size: 10, color: { argb: EXCEL_COLORS.INK } };
+    cell.border = EXCEL_THIN_BORDER;
+    if (index % 2 === 1) {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORS.ZEBRA_BG } };
+    }
+    cell.alignment = {
+      vertical: 'middle',
+      horizontal: rightAlignedCols.has(col) ? 'right' : 'left',
+    };
+  }
+}
 
 const PDF_COLORS = {
   BRAND: '#0F766E',
@@ -476,14 +563,6 @@ export async function buildTransactionsWorkbookBuffer(
   workbook.creator = 'Ledgr';
   workbook.created = new Date();
 
-  const sheet = workbook.addWorksheet('Transactions', {
-    views: [{ state: 'frozen', ySplit: 4 }],
-  });
-
-  sheet.addRow([`${dataset.workspaceName} — Transactions Report`]).font = { bold: true, size: 14 };
-  sheet.addRow([`Period: ${dataset.from} to ${dataset.to}`]);
-  sheet.addRow([]);
-
   const headers = [
     'Date',
     'Account',
@@ -494,23 +573,40 @@ export async function buildTransactionsWorkbookBuffer(
     'Amount (INR)',
     ...(dataset.includeRunningBalance ? ['Running Balance (INR)'] : []),
   ];
+  const colCount = headers.length;
+  const numericCols = new Set(dataset.includeRunningBalance ? [7, 8] : [7]);
+
+  const sheet = workbook.addWorksheet('Transactions', {
+    views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+  });
+
+  styleExcelBanner(
+    sheet,
+    `${dataset.workspaceName} — Transactions Ledger`,
+    `Period: ${dataset.from} to ${dataset.to}   •   Generated: ${formatIstTimestamp()} IST`,
+    colCount,
+  );
+  sheet.addRow([]).height = 8;
 
   const headerRow = sheet.addRow(headers);
-  headerRow.font = { bold: true };
+  styleExcelHeaderRow(headerRow, numericCols, colCount);
   sheet.autoFilter = {
     from: { row: 4, column: 1 },
-    to: { row: 4, column: headers.length },
+    to: { row: 4, column: colCount },
   };
 
-  for (const item of dataset.items) {
+  dataset.items.forEach((item, idx) => {
     const signedPaise = item.direction === 'in' ? item.amountPaise : -item.amountPaise;
+    const isVoid = item.status === 'void';
+    const isIn = item.direction === 'in';
     const rowValues: (string | number)[] = [
       item.txnDate,
       item.accountName,
-      item.direction === 'in' ? 'Money In' : 'Money Out',
+      isIn ? 'Money In' : 'Money Out',
       item.categoryName,
-      item.note,
-      item.status,
+      item.note || '-',
+      isVoid ? 'Void' : 'Active',
       paiseToRupeesNumber(signedPaise),
     ];
 
@@ -519,35 +615,196 @@ export async function buildTransactionsWorkbookBuffer(
     }
 
     const added = sheet.addRow(rowValues);
+    styleExcelBodyRow(added, idx, colCount, numericCols);
     added.getCell(7).numFmt = EXCEL_INR_NUMFMT;
+    added.getCell(7).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: !isVoid,
+      strike: isVoid,
+      color: { argb: isVoid ? EXCEL_COLORS.MUTED : isIn ? EXCEL_COLORS.IN : EXCEL_COLORS.OUT },
+    };
+    added.getCell(3).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: !isVoid,
+      color: { argb: isVoid ? EXCEL_COLORS.WARN : isIn ? EXCEL_COLORS.IN : EXCEL_COLORS.OUT },
+    };
+    if (isVoid) {
+      added.getCell(1).font = {
+        name: 'Calibri',
+        size: 10,
+        strike: true,
+        color: { argb: EXCEL_COLORS.MUTED },
+      };
+      added.getCell(6).font = {
+        name: 'Calibri',
+        size: 10,
+        bold: true,
+        color: { argb: EXCEL_COLORS.WARN },
+      };
+    }
     if (dataset.includeRunningBalance) {
       added.getCell(8).numFmt = EXCEL_INR_NUMFMT;
+      added.getCell(8).font = {
+        name: 'Calibri',
+        size: 10,
+        bold: true,
+        color: { argb: EXCEL_COLORS.INK },
+      };
     }
+  });
+
+  if (dataset.items.length > 0) {
+    const totalRow = sheet.addRow([
+      'Net Total (Excl. Transfers & Void)',
+      '',
+      '',
+      '',
+      '',
+      '',
+      paiseToRupeesNumber(dataset.netPaise),
+      ...(dataset.includeRunningBalance ? [''] : []),
+    ]);
+    totalRow.height = 24;
+    sheet.mergeCells(totalRow.number, 1, totalRow.number, 6);
+    for (let c = 1; c <= colCount; c += 1) {
+      const cell = totalRow.getCell(c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_COLORS.TOTAL_BG } };
+      cell.border = EXCEL_THIN_BORDER;
+      cell.font = {
+        name: 'Calibri',
+        size: 10.5,
+        bold: true,
+        color: {
+          argb:
+            c === 7
+              ? dataset.netPaise >= 0
+                ? EXCEL_COLORS.IN
+                : EXCEL_COLORS.OUT
+              : EXCEL_COLORS.INK,
+        },
+      };
+    }
+    totalRow.getCell(7).numFmt = EXCEL_INR_NUMFMT;
+    totalRow.getCell(7).alignment = { vertical: 'middle', horizontal: 'right' };
   }
 
   sheet.columns = [
     { width: 14 },
     { width: 18 },
     { width: 13 },
-    { width: 18 },
-    { width: 32 },
-    { width: 10 },
-    { width: 18 },
+    { width: 20 },
+    { width: 34 },
+    { width: 11 },
+    { width: 20 },
     ...(dataset.includeRunningBalance ? [{ width: 22 }] : []),
   ];
 
-  const summarySheet = workbook.addWorksheet('Summary');
-  summarySheet.addRow([`${dataset.workspaceName} — Summary`]).font = { bold: true, size: 13 };
-  summarySheet.addRow(['Period', `${dataset.from} to ${dataset.to}`]);
-  summarySheet.addRow(['Total Money In (INR)', paiseToRupeesNumber(dataset.totalInPaise)]);
-  summarySheet.addRow(['Total Money Out (INR)', paiseToRupeesNumber(dataset.totalOutPaise)]);
-  summarySheet.addRow(['Net (INR)', paiseToRupeesNumber(dataset.netPaise)]);
-  summarySheet.addRow(['Entries Exported', dataset.items.length]);
+  // Executive Summary Sheet (Rows 3-5 preserve numeric cell(2) coordinates for verification)
+  const summarySheet = workbook.addWorksheet('Summary', {
+    views: [{ showGridLines: true }],
+  });
+  styleExcelBanner(
+    summarySheet,
+    `${dataset.workspaceName} — Financial Summary`,
+    `Period: ${dataset.from} to ${dataset.to}`,
+    2,
+  );
+  // styleExcelBanner creates row 1 & row 2; rows 3-6 hold KPI metrics cleanly:
+  const kpiRows: Array<{ label: string; value: number; color?: string; isCurrency: boolean }> = [
+    {
+      label: 'Total Money In (INR)',
+      value: paiseToRupeesNumber(dataset.totalInPaise),
+      color: EXCEL_COLORS.IN,
+      isCurrency: true,
+    },
+    {
+      label: 'Total Money Out (INR)',
+      value: paiseToRupeesNumber(dataset.totalOutPaise),
+      color: EXCEL_COLORS.OUT,
+      isCurrency: true,
+    },
+    {
+      label: 'Net Cash Flow (INR)',
+      value: paiseToRupeesNumber(dataset.netPaise),
+      color: dataset.netPaise >= 0 ? EXCEL_COLORS.IN : EXCEL_COLORS.OUT,
+      isCurrency: true,
+    },
+    {
+      label: 'Entries Exported',
+      value: dataset.items.length,
+      color: EXCEL_COLORS.INK,
+      isCurrency: false,
+    },
+  ];
+  kpiRows.forEach((metric, idx) => {
+    const r = summarySheet.addRow([metric.label, metric.value]);
+    r.height = 22;
+    r.getCell(1).font = {
+      name: 'Calibri',
+      size: 10.5,
+      bold: true,
+      color: { argb: EXCEL_COLORS.INK },
+    };
+    r.getCell(1).border = EXCEL_THIN_BORDER;
+    r.getCell(2).font = {
+      name: 'Calibri',
+      size: 11,
+      bold: true,
+      color: { argb: metric.color ?? EXCEL_COLORS.INK },
+    };
+    r.getCell(2).border = EXCEL_THIN_BORDER;
+    r.getCell(2).alignment = { vertical: 'middle', horizontal: 'right' };
+    if (metric.isCurrency) {
+      r.getCell(2).numFmt = EXCEL_INR_NUMFMT;
+    }
+    if (idx % 2 === 1) {
+      r.getCell(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: EXCEL_COLORS.ZEBRA_BG },
+      };
+      r.getCell(2).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: EXCEL_COLORS.ZEBRA_BG },
+      };
+    }
+  });
 
-  for (const rowIndex of [3, 4, 5]) {
-    summarySheet.getRow(rowIndex).getCell(2).numFmt = EXCEL_INR_NUMFMT;
+  // Category Breakdown mini-table on Summary sheet
+  const catTotals = new Map<string, { inPaise: number; outPaise: number }>();
+  for (const item of dataset.items) {
+    if (item.status !== 'active' || item.transferGroupId !== null) continue;
+    const prev = catTotals.get(item.categoryName) ?? { inPaise: 0, outPaise: 0 };
+    if (item.direction === 'in') prev.inPaise += item.amountPaise;
+    else prev.outPaise += item.amountPaise;
+    catTotals.set(item.categoryName, prev);
   }
-  summarySheet.columns = [{ width: 24 }, { width: 22 }];
+  if (catTotals.size > 0) {
+    summarySheet.addRow([]).height = 10;
+    const catHeader = summarySheet.addRow([
+      'Category Breakdown',
+      'Money In (INR)',
+      'Money Out (INR)',
+    ]);
+    styleExcelHeaderRow(catHeader, new Set([2, 3]), 3);
+    Array.from(catTotals.entries()).forEach(([catName, totals], idx) => {
+      const catRow = summarySheet.addRow([
+        catName,
+        paiseToRupeesNumber(totals.inPaise),
+        paiseToRupeesNumber(totals.outPaise),
+      ]);
+      styleExcelBodyRow(catRow, idx, 3, new Set([2, 3]));
+      catRow.getCell(2).numFmt = EXCEL_INR_NUMFMT;
+      catRow.getCell(3).numFmt = EXCEL_INR_NUMFMT;
+      catRow.getCell(2).font = { name: 'Calibri', size: 10, color: { argb: EXCEL_COLORS.IN } };
+      catRow.getCell(3).font = { name: 'Calibri', size: 10, color: { argb: EXCEL_COLORS.OUT } };
+    });
+  }
+
+  summarySheet.columns = [{ width: 28 }, { width: 24 }, { width: 24 }];
 
   const arrayBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(arrayBuffer);
@@ -762,13 +1019,24 @@ export async function fetchDayBookReportDataset(
 
 export async function buildDayBookWorkbookBuffer(dataset: DayBookExportDataset): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet('Day Book');
+  workbook.creator = 'Ledgr';
+  workbook.created = new Date();
 
-  sheet.addRow([`${dataset.workspaceName} — Day Book (${dataset.date})`]).font = {
-    bold: true,
-    size: 14,
-  };
-  sheet.addRow([]);
+  const sheet = workbook.addWorksheet('Day Book', {
+    views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+  });
+
+  const summaryColCount = 8;
+  const summaryNumericCols = new Set([2, 3, 4, 5, 6, 7]);
+
+  styleExcelBanner(
+    sheet,
+    `${dataset.workspaceName} — Daily Cash Book`,
+    `Business Date: ${dataset.date}   •   Generated: ${formatIstTimestamp()} IST`,
+    summaryColCount,
+  );
+  sheet.addRow([]).height = 8;
 
   const headerRow = sheet.addRow([
     'Account',
@@ -780,28 +1048,58 @@ export async function buildDayBookWorkbookBuffer(dataset: DayBookExportDataset):
     'Difference (INR)',
     'Status',
   ]);
-  headerRow.font = { bold: true };
+  styleExcelHeaderRow(headerRow, summaryNumericCols, summaryColCount);
 
-  for (const acc of dataset.accounts) {
+  dataset.accounts.forEach((acc, idx) => {
     const row = sheet.addRow([
       acc.accountName,
       paiseToRupeesNumber(acc.openingPaise),
       paiseToRupeesNumber(acc.inPaise),
       paiseToRupeesNumber(acc.outPaise),
       paiseToRupeesNumber(acc.expectedClosingPaise),
-      acc.countedPaise !== null ? paiseToRupeesNumber(acc.countedPaise) : '',
-      acc.differencePaise !== null ? paiseToRupeesNumber(acc.differencePaise) : '',
+      acc.countedPaise !== null ? paiseToRupeesNumber(acc.countedPaise) : '-',
+      acc.differencePaise !== null ? paiseToRupeesNumber(acc.differencePaise) : '-',
       acc.isClosed ? 'Closed' : 'Open',
     ]);
+    styleExcelBodyRow(row, idx, summaryColCount, summaryNumericCols);
     for (const col of [2, 3, 4, 5, 6, 7]) {
       const cell = row.getCell(col);
       if (typeof cell.value === 'number') {
         cell.numFmt = EXCEL_INR_NUMFMT;
       }
     }
-  }
+    row.getCell(3).font = { name: 'Calibri', size: 10, color: { argb: EXCEL_COLORS.IN } };
+    row.getCell(4).font = { name: 'Calibri', size: 10, color: { argb: EXCEL_COLORS.OUT } };
+    row.getCell(5).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: true,
+      color: { argb: EXCEL_COLORS.INK },
+    };
+    row.getCell(7).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: acc.differencePaise !== null,
+      color: {
+        argb:
+          acc.differencePaise === null
+            ? EXCEL_COLORS.MUTED
+            : acc.differencePaise === 0
+              ? EXCEL_COLORS.IN
+              : EXCEL_COLORS.WARN,
+      },
+    };
+    row.getCell(8).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: true,
+      color: { argb: acc.isClosed ? EXCEL_COLORS.BRAND : EXCEL_COLORS.WARN },
+    };
+  });
 
-  sheet.addRow([]);
+  sheet.addRow([]).height = 12;
+
+  const entryColCount = 6;
   const entriesHeader = sheet.addRow([
     'Account',
     'Direction',
@@ -810,29 +1108,45 @@ export async function buildDayBookWorkbookBuffer(dataset: DayBookExportDataset):
     'Status',
     'Amount (INR)',
   ]);
-  entriesHeader.font = { bold: true };
+  styleExcelHeaderRow(entriesHeader, new Set([6]), entryColCount);
 
-  for (const entry of dataset.entries) {
+  dataset.entries.forEach((entry, idx) => {
     const signed = entry.direction === 'in' ? entry.amountPaise : -entry.amountPaise;
+    const isIn = entry.direction === 'in';
+    const isVoid = entry.status === 'void';
     const row = sheet.addRow([
       entry.accountName,
-      entry.direction === 'in' ? 'Money In' : 'Money Out',
+      isIn ? 'Money In' : 'Money Out',
       entry.categoryName,
-      entry.note,
-      entry.status,
+      entry.note || '-',
+      isVoid ? 'Void' : 'Active',
       paiseToRupeesNumber(signed),
     ]);
+    styleExcelBodyRow(row, idx, entryColCount, new Set([6]));
     row.getCell(6).numFmt = EXCEL_INR_NUMFMT;
-  }
+    row.getCell(6).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: !isVoid,
+      strike: isVoid,
+      color: { argb: isVoid ? EXCEL_COLORS.MUTED : isIn ? EXCEL_COLORS.IN : EXCEL_COLORS.OUT },
+    };
+    row.getCell(2).font = {
+      name: 'Calibri',
+      size: 10,
+      bold: !isVoid,
+      color: { argb: isVoid ? EXCEL_COLORS.WARN : isIn ? EXCEL_COLORS.IN : EXCEL_COLORS.OUT },
+    };
+  });
 
   sheet.columns = [
-    { width: 18 },
-    { width: 16 },
-    { width: 16 },
-    { width: 16 },
     { width: 20 },
     { width: 16 },
-    { width: 16 },
+    { width: 18 },
+    { width: 30 },
+    { width: 22 },
+    { width: 18 },
+    { width: 18 },
     { width: 12 },
   ];
 

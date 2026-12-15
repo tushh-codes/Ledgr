@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import {
   buildDayBookPdfBuffer,
+  buildDayBookWorkbookBuffer,
   buildPartyStatementPdfBuffer,
   buildTransactionsPdfBuffer,
   buildTransactionsWorkbookBuffer,
@@ -223,6 +224,9 @@ describe('Exports API & builders', () => {
     };
     const dayBookPdf = await buildDayBookPdfBuffer(dayBookDataset);
     expect(dayBookPdf.subarray(0, 5).toString()).toBe('%PDF-');
+
+    const dayBookXlsx = await buildDayBookWorkbookBuffer(dayBookDataset);
+    expect(dayBookXlsx.byteLength).toBeGreaterThan(1000);
 
     const partyDataset: PartyStatementDataset = {
       workspaceName: 'Demo Shop',
