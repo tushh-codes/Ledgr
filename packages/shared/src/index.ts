@@ -4,6 +4,7 @@ export * from './constants/routes.js';
 export * from './schemas/auth.js';
 export * from './schemas/common.js';
 export * from './schemas/api.js';
+export * from './schemas/workspace.js';
 export type {
   Database,
   Enums,

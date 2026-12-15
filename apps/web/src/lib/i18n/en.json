@@ -148,5 +148,49 @@
       "emptyTitle": "Settings & RBAC controls",
       "emptyDescription": "Workspace preferences, member invites, and audit logs will be wired in Phases 3 & 7."
     }
+  },
+  "workspace": {
+    "loadErrorTitle": "Could not load your workspaces",
+    "loadErrorDescription": "Make sure the Ledgr API server is running (pnpm dev) and your network connection is active.",
+    "switcherLabel": "Active workspace",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "staff": "Staff",
+      "viewer": "Viewer"
+    },
+    "onboarding": {
+      "badge": "First-time setup",
+      "title": "Set up your business ledger",
+      "subtitle": "Create your workspace in under 30 seconds. You can rename or add more accounts anytime.",
+      "businessNameLabel": "Business or ledger name",
+      "businessNamePlaceholder": "Shree Ganesh Traders",
+      "openingCashLabel": "Opening Cash balance (optional)",
+      "accountsHeading": "Default accounts",
+      "accountsHint": "Choose which starter accounts to create and customize their names if needed.",
+      "submitButton": "Create workspace",
+      "submitting": "Creating workspace...",
+      "createdToast": "Workspace created! Your ledger is ready.",
+      "createError": "Unable to create workspace. Please check your details and try again."
+    },
+    "settings": {
+      "profileCardTitle": "Business profile & policies",
+      "profileCardDescription": "Configure your workspace name and staff entry rules.",
+      "businessNameLabel": "Business name",
+      "backdateDaysLabel": "Staff backdate limit (days)",
+      "backdateDaysHint": "0 means staff can only add entries for today (Asia/Kolkata). Owners and admins can always enter any open date.",
+      "currencyLabel": "Currency",
+      "roleLabel": "Your role",
+      "readOnlyNotice": "Only the workspace owner can change workspace settings.",
+      "saveButton": "Save settings",
+      "saving": "Saving...",
+      "savedToast": "Workspace settings updated.",
+      "saveError": "Unable to update settings. Please try again."
+    },
+    "validation": {
+      "atLeastOneAccount": "Select at least one starter account.",
+      "backdateInteger": "Backdate limit must be a whole number.",
+      "backdateRange": "Backdate limit must be between 0 and {{max}} days."
+    }
   }
 }

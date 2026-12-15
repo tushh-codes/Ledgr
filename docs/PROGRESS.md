@@ -20,7 +20,10 @@
   - Verified live dev Supabase connectivity (`service_role` 200 OK, `anon` 401 blocked) and configured `apps/web/.env.local` + `apps/api/.env` cleanly without committing secrets.
 - Phase 3.1 (Auth flows):
   - Added shared Zod auth schemas (`LoginSchema`, `SignupSchema`, `ForgotPasswordSchema`, `ResetPasswordSchema`) in `@ledgr/shared`.
-  - Implemented `AuthProvider`, `useAuth`, `ProtectedRoute`, `PublicOnlyRoute`, `mapAuthErrorKey`, `LoginPage`, `SignupPage` (with email confirmation state), `ForgotPasswordPage`, `ResetPasswordPage`, sign-out actions in `AppLayout`, and unit/component tests.
+  - Implemented `AuthProvider`, `useAuth`, `ProtectedRoute`, `PublicOnlyRoute`, `mapAuthErrorKey`, `LoginPage`, `SignupPage` (with email confirmation state), `ForgotPasswordPage`, `ResetPasswordPage`, sign-out actions in `AppLayout`, and unit/component tests (`f4fcf15`).
+- Phase 3.2 (Workspace onboarding, switching & permissions):
+  - Typed Supabase clients in `apps/web` and `apps/api` with `Database` from `@ledgr/shared`; added `CreateWorkspaceSchema`, `UpdateWorkspaceSettingsSchema`, and `DEFAULT_ACCOUNT_TEMPLATES`.
+  - Implemented `fetchMe()` calling Express `GET /api/me`, `WorkspaceProvider`, `useWorkspace`, `usePermissions` (Section 5.8 matrix), `OnboardingWizard` (`create_workspace` RPC), `WorkspaceSwitcher`, `SettingsPage` skeleton (business name + `staff_backdate_days`), and unit tests.
 
 ### Architectural Decisions
 
@@ -30,5 +33,5 @@
 
 ### Open Items / Human Tasks Next
 
-1. Review & approve **Phase 3.2 (Workspace onboarding wizard, `WorkspaceProvider`, `usePermissions`, Settings skeleton, and `/api/me` integration)**.
-2. Verify Supabase Dashboard Auth URL Configuration (`http://localhost:5173` in Site URL & Redirect URLs) so email confirmation and password reset links land locally.
+1. Review & approve **Phase 4.1 (Accounts & Categories management screens)**.
+2. Run `pnpm dev` (starts web + api together) to test onboarding, `GET /api/me`, workspace switching, and settings end-to-end.

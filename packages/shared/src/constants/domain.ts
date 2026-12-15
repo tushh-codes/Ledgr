@@ -22,6 +22,17 @@ export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
 export const ACCOUNT_KINDS = ['cash', 'upi', 'bank', 'other'] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
+export interface DefaultAccountTemplate {
+  name: string;
+  kind: AccountKind;
+}
+
+export const DEFAULT_ACCOUNT_TEMPLATES: readonly DefaultAccountTemplate[] = [
+  { name: 'Cash', kind: 'cash' },
+  { name: 'UPI', kind: 'upi' },
+  { name: 'Bank', kind: 'bank' },
+] as const;
+
 export const TXN_DIRECTIONS = ['in', 'out'] as const;
 export type TxnDirection = (typeof TXN_DIRECTIONS)[number];
 

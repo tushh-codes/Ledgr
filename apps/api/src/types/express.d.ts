@@ -1,4 +1,4 @@
-import type { WorkspaceRole } from '@ledgr/shared';
+import type { Database, WorkspaceRole } from '@ledgr/shared';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 
 declare global {
@@ -6,7 +6,7 @@ declare global {
     interface Request {
       user?: User;
       accessToken?: string;
-      supabase?: SupabaseClient;
+      supabase?: SupabaseClient<Database>;
       workspaceId?: string;
       workspaceRole?: WorkspaceRole;
     }

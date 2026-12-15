@@ -2,16 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   API_ROUTES,
   API_ROUTE_PATTERNS,
+  CreateWorkspaceSchema,
   ForgotPasswordSchema,
   hasCapability,
   LoginSchema,
   MAX_PAISE_AMOUNT,
+  MAX_STAFF_BACKDATE_DAYS,
   NonNegativePaiseAmountSchema,
   PaiseAmountSchema,
   ResetPasswordSchema,
   ROLE_CAPABILITIES,
   SignupSchema,
   TxnDirectionSchema,
+  UpdateWorkspaceSettingsSchema,
   WEB_ROUTES,
 } from './index.js';
 
@@ -81,6 +84,38 @@ describe('@ledgr/shared contracts', () => {
       ResetPasswordSchema.safeParse({
         password: 'valid-long-password',
         confirmPassword: 'mismatch-password',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates workspace creation and settings schemas', () => {
+    expect(
+      CreateWorkspaceSchema.safeParse({
+        name: 'Shree Ganesh Traders',
+        openingCashPaise: 50_000,
+        accounts: [{ name: 'Cash', kind: 'cash', openingBalancePaise: 50_000, enabled: true }],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      CreateWorkspaceSchema.safeParse({
+        name: 'Shop',
+        openingCashPaise: 0,
+        accounts: [{ name: 'Cash', kind: 'cash', openingBalancePaise: 0, enabled: false }],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      UpdateWorkspaceSettingsSchema.safeParse({
+        name: 'Shop',
+        staffBackdateDays: MAX_STAFF_BACKDATE_DAYS,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      UpdateWorkspaceSettingsSchema.safeParse({
+        name: 'Shop',
+        staffBackdateDays: MAX_STAFF_BACKDATE_DAYS + 1,
       }).success,
     ).toBe(false);
   });

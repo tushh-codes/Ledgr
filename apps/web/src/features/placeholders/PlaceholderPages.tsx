@@ -2,7 +2,6 @@ import {
   ArrowLeftRight,
   BookOpenCheck,
   LayoutDashboard,
-  Settings,
   Users,
   Wallet,
   type LucideIcon,
@@ -108,19 +107,6 @@ export function PartiesPage() {
       emptyDescriptionKey="pages.parties.emptyDescription"
       phase={8}
       icon={Users}
-    />
-  );
-}
-
-export function SettingsPage() {
-  return (
-    <FeaturePlaceholderPage
-      titleKey="pages.settings.title"
-      subtitleKey="pages.settings.subtitle"
-      emptyTitleKey="pages.settings.emptyTitle"
-      emptyDescriptionKey="pages.settings.emptyDescription"
-      phase={3}
-      icon={Settings}
     />
   );
 }

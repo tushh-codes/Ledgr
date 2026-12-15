@@ -11,9 +11,10 @@ import {
   NotFoundPage,
   OverviewPage,
   PartiesPage,
-  SettingsPage,
   TransactionsPage,
 } from '@/features/placeholders/PlaceholderPages';
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import { WorkspaceProvider } from '@/features/workspace/WorkspaceProvider';
 import { AppLayout } from './layout';
 
 export function AppRouter() {
@@ -30,7 +31,14 @@ export function AppRouter() {
       <Route path={WEB_ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path={WEB_ROUTES.APP} element={<AppLayout />}>
+        <Route
+          path={WEB_ROUTES.APP}
+          element={
+            <WorkspaceProvider>
+              <AppLayout />
+            </WorkspaceProvider>
+          }
+        >
           <Route index element={<OverviewPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="daily-book" element={<DailyBookPage />} />

@@ -20,6 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { KEYBOARD_SHORTCUTS, WEB_ROUTES } from '@/config/constants';
 import { useAuth } from '@/features/auth/auth-context';
+import { WorkspaceSwitcher } from '@/features/workspace/WorkspaceSwitcher';
+import { usePermissions } from '@/features/workspace/usePermissions';
 import { hasConfiguredSupabaseEnv } from '@/lib/env';
 import { cn } from '@/lib/utils';
 import { PRIMARY_NAV_ITEMS } from './navigation';
@@ -29,6 +31,7 @@ export function AppLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { canAddTransaction } = usePermissions();
   const { theme, toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -83,6 +86,10 @@ export function AppLayout() {
           </div>
         </div>
 
+        <div className="border-b border-[var(--border)] p-3">
+          <WorkspaceSwitcher />
+        </div>
+
         <nav aria-label="Primary navigation" className="flex-1 space-y-1 p-3">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -108,15 +115,17 @@ export function AppLayout() {
         </nav>
 
         <div className="space-y-3 border-t border-[var(--border)] p-4">
-          <Button className="w-full justify-between" onClick={() => setQuickAddOpen(true)}>
-            <span className="inline-flex items-center gap-2">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('common.addEntry')}
-            </span>
-            <kbd className="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase">
-              {t('common.quickAddShortcut')}
-            </kbd>
-          </Button>
+          {canAddTransaction ? (
+            <Button className="w-full justify-between" onClick={() => setQuickAddOpen(true)}>
+              <span className="inline-flex items-center gap-2">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('common.addEntry')}
+              </span>
+              <kbd className="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase">
+                {t('common.quickAddShortcut')}
+              </kbd>
+            </Button>
+          ) : null}
 
           {user?.email ? (
             <p className="truncate px-1 text-xs text-[var(--text-muted)]" title={user.email}>
@@ -212,15 +221,17 @@ export function AppLayout() {
       </div>
 
       {/* Mobile Floating Quick-Add Button */}
-      <button
-        type="button"
-        onClick={() => setQuickAddOpen(true)}
-        aria-label={t('common.addEntry')}
-        className="fixed right-4 bottom-20 z-30 flex h-13 items-center gap-2 rounded-full bg-[var(--accent)] px-5 font-semibold text-[var(--accent-foreground)] shadow-lg transition-transform active:scale-95 lg:hidden"
-      >
-        <Plus className="h-5 w-5" aria-hidden="true" />
-        <span>{t('common.addEntry')}</span>
-      </button>
+      {canAddTransaction ? (
+        <button
+          type="button"
+          onClick={() => setQuickAddOpen(true)}
+          aria-label={t('common.addEntry')}
+          className="fixed right-4 bottom-20 z-30 flex h-13 items-center gap-2 rounded-full bg-[var(--accent)] px-5 font-semibold text-[var(--accent-foreground)] shadow-lg transition-transform active:scale-95 lg:hidden"
+        >
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          <span>{t('common.addEntry')}</span>
+        </button>
+      ) : null}
 
       {/* Mobile Bottom Navigation */}
       <nav
