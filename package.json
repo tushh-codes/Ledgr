@@ -1,0 +1,40 @@
+{
+  "name": "ledgr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ledgr - Digital cash book and ledger management monorepo",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter @ledgr/api dev",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.5.3",
+    "supabase": "^3.6.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

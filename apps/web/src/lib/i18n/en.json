@@ -1,0 +1,99 @@
+{
+  "common": {
+    "appName": "Ledgr",
+    "appTagline": "Digital Cash Book",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "retry": "Try again",
+    "addEntry": "Add entry",
+    "quickAddShortcut": "N",
+    "comingSoonBadge": "Phase {{phase}}",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": {
+      "label": "Language",
+      "en": "EN",
+      "hi": "हिं"
+    },
+    "envNotice": {
+      "title": "Supabase connection pending",
+      "description": "Create apps/web/.env.local with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable live auth and database sync."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "description": "The page you requested does not exist or has moved.",
+      "backHome": "Go to dashboard"
+    }
+  },
+  "nav": {
+    "overview": "Overview",
+    "transactions": "Transactions",
+    "dailyBook": "Daily Book",
+    "accounts": "Accounts",
+    "parties": "Parties",
+    "settings": "Settings"
+  },
+  "auth": {
+    "loginTitle": "Sign in to Ledgr",
+    "loginSubtitle": "Your daily cash book, always balanced.",
+    "signupTitle": "Create your Ledgr account",
+    "signupSubtitle": "Start tracking cash, UPI, and bank entries in seconds.",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "We will send a password reset link to your email.",
+    "phaseReady": "Authentication screens and Supabase Auth wiring arrive in Phase 3."
+  },
+  "transactions": {
+    "moneyIn": "Money In (Credit)",
+    "moneyOut": "Money Out (Debit)",
+    "amountLabel": "Amount (INR)",
+    "amountPlaceholder": "0.00",
+    "quickAddPreviewTitle": "Quick-Add Entry (Preview)",
+    "quickAddPreviewDescription": "Test the Indian lakh AmountInput and Money In / Out toggle before Phase 4 database wiring.",
+    "parsedPaise": "Stored internally as {{paise}} paise (exact integer)",
+    "emptyTitle": "No entries recorded yet",
+    "emptyDescription": "Record your first Money In or Money Out entry in under 5 seconds."
+  },
+  "pages": {
+    "overview": {
+      "title": "Dashboard Overview",
+      "subtitle": "Live balances, daily cash flow, and days needing attention.",
+      "emptyTitle": "Workspace setup ready",
+      "emptyDescription": "Charts, live account chips, and daily totals will populate here once Supabase schema (Phase 2) and dashboard queries (Phase 6) are connected."
+    },
+    "transactions": {
+      "title": "Transactions",
+      "subtitle": "Append-only ledger grouped by date with instant filtering and audit trail.",
+      "emptyTitle": "Ledger is ready",
+      "emptyDescription": "Your date-grouped transactions, transfers, and void controls will appear here in Phase 4."
+    },
+    "dailyBook": {
+      "title": "Daily Book & Day-Close",
+      "subtitle": "Compare expected closing vs physical cash count for each day.",
+      "emptyTitle": "No daily closing selected",
+      "emptyDescription": "Opening, in/out totals, expected closing, and physical cash reconciliation will run here in Phase 5."
+    },
+    "accounts": {
+      "title": "Accounts & Categories",
+      "subtitle": "Calculated balances across Cash, UPI, Bank, and custom accounts.",
+      "emptyTitle": "Accounts appear after onboarding",
+      "emptyDescription": "Default Cash, UPI, and Bank accounts are created automatically via create_workspace in Phase 3 & 4."
+    },
+    "parties": {
+      "title": "Parties & Khata",
+      "subtitle": "Track udhar given, settlements received, and party statements.",
+      "emptyTitle": "Party ledger coming in Phase 8",
+      "emptyDescription": "Customer and supplier khata balances with WhatsApp-ready statements will live here."
+    },
+    "settings": {
+      "title": "Workspace Settings",
+      "subtitle": "Manage business profile, backdate rules, team members, and audit log.",
+      "emptyTitle": "Settings & RBAC controls",
+      "emptyDescription": "Workspace preferences, member invites, and audit logs will be wired in Phases 3 & 7."
+    }
+  }
+}

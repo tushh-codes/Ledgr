@@ -1,0 +1,37 @@
+{
+  "common": {
+    "appName": "Ledgr",
+    "appTagline": "डिजिटल कैश बुक",
+    "loading": "लोड हो रहा है...",
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "retry": "पुनः प्रयास करें",
+    "addEntry": "एंट्री जोड़ें",
+    "quickAddShortcut": "N",
+    "comingSoonBadge": "चरण {{phase}}",
+    "theme": {
+      "label": "थीम",
+      "light": "लाइट",
+      "dark": "डार्क"
+    },
+    "language": {
+      "label": "भाषा",
+      "en": "EN",
+      "hi": "हिं"
+    }
+  },
+  "nav": {
+    "overview": "डैशबोर्ड",
+    "transactions": "लेन-देन",
+    "dailyBook": "दैनिक बही",
+    "accounts": "खाते",
+    "parties": "पार्टियां",
+    "settings": "सेटिंग्स"
+  },
+  "transactions": {
+    "moneyIn": "पैसा आया (क्रेडिट)",
+    "moneyOut": "पैसा गया (डेबिट)",
+    "amountLabel": "राशि (INR)"
+  }
+}

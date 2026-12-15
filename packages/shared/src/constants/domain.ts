@@ -1,0 +1,79 @@
+export const PAISE_PER_RUPEE = 100;
+export const MAX_PAISE_AMOUNT = Number.MAX_SAFE_INTEGER;
+export const MAX_DECIMAL_PLACES = 2;
+
+export const DEFAULT_CURRENCY = 'INR';
+export const DEFAULT_LOCALE = 'en-IN';
+export const BUSINESS_TIMEZONE = 'Asia/Kolkata';
+
+export const DEFAULT_FY_START_MONTH = 4;
+export const DEFAULT_STAFF_BACKDATE_DAYS = 0;
+export const MAX_STAFF_BACKDATE_DAYS = 365;
+
+export const MIN_PASSWORD_LENGTH = 10;
+export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_NAME_LENGTH = 120;
+export const MAX_NOTE_LENGTH = 500;
+export const MAX_VOID_REASON_LENGTH = 250;
+
+export const WORKSPACE_ROLES = ['owner', 'admin', 'staff', 'viewer'] as const;
+export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+
+export const ACCOUNT_KINDS = ['cash', 'upi', 'bank', 'other'] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+export const TXN_DIRECTIONS = ['in', 'out'] as const;
+export type TxnDirection = (typeof TXN_DIRECTIONS)[number];
+
+export const TXN_STATUSES = ['active', 'void'] as const;
+export type TxnStatus = (typeof TXN_STATUSES)[number];
+
+export const CATEGORY_KINDS = ['income', 'expense'] as const;
+export type CategoryKind = (typeof CATEGORY_KINDS)[number];
+
+export const SUPPORTED_LANGUAGES = ['en', 'hi'] as const;
+export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
+export const CAPABILITIES = [
+  'view_ledger',
+  'add_transaction',
+  'edit_transaction',
+  'void_transaction',
+  'close_day',
+  'reopen_day',
+  'manage_accounts',
+  'manage_categories',
+  'manage_parties',
+  'export_reports',
+  'manage_members',
+  'view_audit_log',
+  'manage_workspace_settings',
+] as const;
+export type Capability = (typeof CAPABILITIES)[number];
+
+/**
+ * Single source of truth for role-to-capability mapping (matches HANDOVER.md Section 5.8).
+ * Backend RLS & RPCs enforce this authoritatively; UI uses it only to hide/disable controls.
+ */
+export const ROLE_CAPABILITIES: Record<WorkspaceRole, readonly Capability[]> = {
+  owner: CAPABILITIES,
+  admin: [
+    'view_ledger',
+    'add_transaction',
+    'edit_transaction',
+    'void_transaction',
+    'close_day',
+    'reopen_day',
+    'manage_accounts',
+    'manage_categories',
+    'manage_parties',
+    'export_reports',
+    'view_audit_log',
+  ],
+  staff: ['view_ledger', 'add_transaction'],
+  viewer: ['view_ledger', 'export_reports'],
+} as const;
+
+export function hasCapability(role: WorkspaceRole, capability: Capability): boolean {
+  return ROLE_CAPABILITIES[role].includes(capability);
+}

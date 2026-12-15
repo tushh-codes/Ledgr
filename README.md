@@ -1,0 +1,48 @@
+# Ledgr
+
+Digital cash book, daily ledger, and khata management built as a TypeScript monorepo (`apps/web`, `apps/api`, `packages/shared`).
+
+## Architecture
+
+- **`apps/web`**: Vite + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui patterns, React Router, TanStack Query, React Hook Form + Zod, `react-i18next`.
+- **`apps/api`**: Node + Express 5 + TypeScript (`routes -> controller -> service -> schema`), Zod validation, `pino` structured logging, Helmet, CORS allow-list, rate limiting, user-scoped Supabase client by default.
+- **`packages/shared` (`@ledgr/shared`)**: Centralized domain constants, API route constants, error codes, HTTP status constants, money/date invariants, and shared Zod schemas.
+
+## Prerequisites
+
+- Node.js 22 LTS (or newer; tested on v24.18.0)
+- `pnpm` 12+ (`npm install -g pnpm`)
+- Supabase CLI (when linking database in Phase 1.4+)
+
+## Setup (Windows PowerShell)
+
+1. Install dependencies and build `@ledgr/shared`:
+
+```powershell
+pnpm install
+pnpm --filter @ledgr/shared build
+```
+
+2. Create local environment files from the templates (never commit real secrets):
+   - Copy `apps/web/.env.example` to `apps/web/.env.local` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+   - Copy `apps/api/.env.example` to `apps/api/.env` and fill `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
+
+3. Start development servers:
+
+```powershell
+pnpm dev
+```
+
+## Scripts
+
+| Command             | Description                                      |
+| ------------------- | ------------------------------------------------ |
+| `pnpm dev`          | Run `shared` watch, `web`, and `api` in parallel |
+| `pnpm dev:web`      | Run Vite dev server only                         |
+| `pnpm dev:api`      | Run Express API dev server only                  |
+| `pnpm build`        | Build all packages in topological order          |
+| `pnpm lint`         | Run ESLint across the monorepo                   |
+| `pnpm typecheck`    | Run TypeScript type checks across all packages   |
+| `pnpm test`         | Run Vitest suites across all packages            |
+| `pnpm format`       | Format codebase with Prettier                    |
+| `pnpm format:check` | Check formatting with Prettier                   |
