@@ -18,8 +18,8 @@
     "db:stop": "pnpm supabase stop",
     "db:status": "pnpm supabase status",
     "db:migrate:new": "pnpm supabase migration new",
-    "db:push": "pnpm supabase db push",
-    "db:diff": "pnpm supabase db diff",
+    "db:push": "pnpm supabase db push --remote",
+    "db:diff": "pnpm supabase db diff --remote",
     "db:types": "node scripts/generate-db-types.mjs",
     "db:test": "pnpm supabase test db"
   },

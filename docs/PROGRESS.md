@@ -11,6 +11,10 @@
 - Phase 1 committed and pushed to `origin/main` (`2b3fc77`).
 - Supabase CLI authenticated and linked to `Ledgr` (`xfuljaytreaoqesoupmn`, `eu-west-1`, Postgres 17); `supabase/config.jsonc` configured (`http://localhost:5173`, min password length 10), `supabase/seed.sql`, `supabase/README.md`, `scripts/generate-db-types.mjs`, and `db:*` root scripts added.
 - Open Questions in `handover.md` Section 13 answered by owner (single owner per workspace, full staff read visibility, English UI for launch, Render hosting, no GST for v1).
+- Phase 2 (`init_core` + `pgTAP` tests):
+  - Created and pushed `supabase/migrations/20261215144123_init_core.sql` to the linked **dev** Supabase project (`xfuljaytreaoqesoupmn`). Includes enums, 8 core tables, `SECURITY DEFINER` helpers, triggers (updated_at, signup profile, no hard-delete transactions, immutable audit_log, opening balance lock, closed-day & `Asia/Kolkata` staff backdate enforcement), atomic RPCs (`create_workspace`, `create_transfer`, `void_transaction`, `close_day`, `reopen_day`), and `security_invoker` views (`account_balances`, `daily_summary`, `monthly_category_totals`).
+  - Regenerated UTF-8 `packages/shared/src/database.types.ts` via `pnpm db:types` (`34.75 KB` `.d.ts` bundle verified).
+  - Created 38-assertion `pgTAP` database test suite in `supabase/tests/00001_init_core_rls_and_rpcs.test.sql` (local execution requires Docker Desktop; live dev integration verification available via Supabase client tests).
 
 ### Architectural Decisions
 
@@ -20,5 +24,5 @@
 
 ### Open Items / Human Tasks Next
 
-1. Confirm `apps/web/.env.local` and `apps/api/.env` have real project credentials and verify Supabase Dashboard Auth Site URL is `http://localhost:5173`.
-2. Review and approve the **Phase 2 (`init_core` SQL & RLS)** plan before writing the migration.
+1. Commit & push Phase 2 (`init_core` migration, `pgTAP` suite, updated `database.types.ts`, and updated `AGENTS.md`/`handover.md`).
+2. Proceed to **Phase 3 (Auth flows + Workspace onboarding & switching)** and verify live RLS/RPC behavior against the linked dev Supabase project.

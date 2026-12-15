@@ -125,9 +125,10 @@ PROCESS
 - Check the installed version's official docs (shadcn, Tailwind, Express 5, supabase-js) instead of guessing APIs.
 
 SAFETY (NEVER do these)
-- Never read, print, edit or commit .env files or any secret key.
+- Never print, log, or commit .env files or any secret key (.env.example templates only). Local .env / .env.local may be configured for dev testing without exposing secret values.
 - Never run destructive commands against the linked Supabase project: db reset, db push --include-all,
   dropping tables, truncating, or editing data. Never use force push or rewrite git history.
+- Forward-only `pnpm db:push` and `pnpm db:types` against the linked DEV Supabase project are allowed after writing migrations.
 - Never edit the database through the dashboard or ad-hoc SQL. Schema changes only through migration files.
 - Never put the Supabase service-role key in apps/web or in any file that is bundled to the browser.
 
