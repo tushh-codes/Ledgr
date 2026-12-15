@@ -1,0 +1,553 @@
+import { CloseDaySchema, ReopenDaySchema, type ExportFormat } from '@ledgr/shared';
+import {
+  AlertTriangle,
+  BookOpenCheck,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Lock,
+  Unlock,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { AmountInput } from '@/components/shared/AmountInput';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { MoneyText } from '@/components/shared/MoneyText';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { API_ROUTES, UI_LIMITS } from '@/config/constants';
+import { useAccountBalances } from '@/features/accounts/api';
+import { usePermissions } from '@/features/workspace/usePermissions';
+import { useWorkspace } from '@/features/workspace/workspace-context';
+import { formatDisplayDate, getTodayKolkata, shiftIsoDate } from '@/lib/date';
+import { downloadApiFile } from '@/lib/downloads';
+import { formatPaise } from '@/lib/money';
+import { cn } from '@/lib/utils';
+import {
+  computeCountedDifference,
+  useCloseDay,
+  useDailyBook,
+  useDaysNeedingAttention,
+  useReopenDay,
+  type DailyBookAccountSummary,
+} from './api';
+
+export function DailyBookPage() {
+  const { t } = useTranslation();
+  const { activeWorkspace } = useWorkspace();
+  const { role, canCloseDay, canReopenDay, canExportReports } = usePermissions();
+  const workspaceId = activeWorkspace?.workspaceId;
+
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKolkata());
+  const [countedDrafts, setCountedDrafts] = useState<Record<string, number | null>>({});
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [reopeningRow, setReopeningRow] = useState<DailyBookAccountSummary | null>(null);
+  const [reopenReason, setReopenReason] = useState('');
+  const [reopenError, setReopenError] = useState<string | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
+
+  const accountsQuery = useAccountBalances(workspaceId);
+  const accounts = accountsQuery.data ?? [];
+  const dailyQuery = useDailyBook(workspaceId, selectedDate, accounts);
+  const attentionQuery = useDaysNeedingAttention(workspaceId);
+  const closeMutation = useCloseDay(workspaceId);
+  const reopenMutation = useReopenDay(workspaceId);
+
+  const accountRows = dailyQuery.data?.accountRows ?? [];
+  const entries = dailyQuery.data?.entries ?? [];
+  const closedAccounts = accountRows.filter((row) => row.closing?.is_closed);
+
+  async function handleCloseDay(row: DailyBookAccountSummary) {
+    const countedPaise = countedDrafts[row.accountId] ?? row.expectedClosingPaise;
+    const note = noteDrafts[row.accountId] ?? '';
+
+    const parsed = CloseDaySchema.safeParse({
+      accountId: row.accountId,
+      closingDate: selectedDate,
+      countedPaise,
+      note,
+    });
+
+    if (!parsed.success) {
+      toast.error(t('dailyBook.saveError'));
+      return;
+    }
+
+    try {
+      await closeMutation.mutateAsync(parsed.data);
+      toast.success(t('dailyBook.closedToast'));
+    } catch {
+      toast.error(t('dailyBook.saveError'));
+    }
+  }
+
+  async function handleReopenSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!reopeningRow?.closing) {
+      return;
+    }
+    setReopenError(null);
+
+    const parsed = ReopenDaySchema.safeParse({ reason: reopenReason });
+    if (!parsed.success) {
+      setReopenError(t('dailyBook.validation.reopenReasonRequired'));
+      return;
+    }
+
+    try {
+      await reopenMutation.mutateAsync({
+        closingId: reopeningRow.closing.id,
+        reason: parsed.data.reason,
+      });
+      toast.success(t('dailyBook.reopenToast'));
+      setReopenReason('');
+      setReopeningRow(null);
+    } catch {
+      setReopenError(t('dailyBook.saveError'));
+    }
+  }
+
+  async function handleExportDayBook(format: ExportFormat) {
+    if (!workspaceId) {
+      return;
+    }
+    setExportingFormat(format);
+    try {
+      const qs = new URLSearchParams({ format, date: selectedDate });
+      await downloadApiFile(
+        `${API_ROUTES.REPORTS_DAY_BOOK(workspaceId)}?${qs.toString()}`,
+        `ledgr-day-book-${selectedDate}.${format}`,
+      );
+      toast.success(t('exports.successToast'));
+    } catch {
+      toast.error(t('exports.errorToast'));
+    } finally {
+      setExportingFormat(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t('pages.dailyBook.title')}
+        subtitle={t('pages.dailyBook.subtitle')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSelectedDate((d) => shiftIsoDate(d, -1))}
+                aria-label={t('dailyBook.prevDay')}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedDate(e.target.value);
+                }}
+                aria-label={t('common.date')}
+                className="h-8 w-40 border-0 bg-transparent px-2 text-sm font-medium"
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setSelectedDate((d) => shiftIsoDate(d, 1))}
+                aria-label={t('dailyBook.nextDay')}
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+
+            {canExportReports ? (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={exportingFormat !== null}
+                  onClick={() => void handleExportDayBook('xlsx')}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('exports.dayBookXlsx')}</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={exportingFormat !== null}
+                  onClick={() => void handleExportDayBook('pdf')}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('exports.dayBookPdf')}</span>
+                </Button>
+              </>
+            ) : null}
+          </div>
+        }
+      />
+
+      {role === 'staff' && closedAccounts.length > 0 ? (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-4 py-3 text-sm"
+        >
+          <Lock className="h-4 w-4 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+          <span>
+            {t('dailyBook.staffLockedBanner', {
+              account: closedAccounts.map((a) => a.accountName).join(', '),
+            })}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Per-Account Reconciliation Cards */}
+        <div className="space-y-4 lg:col-span-2">
+          {accountsQuery.isLoading || dailyQuery.isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: UI_LIMITS.SKELETON_ROWS_DEFAULT - 2 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-48 w-full rounded-2xl" />
+              ))}
+            </div>
+          ) : dailyQuery.isError ? (
+            <EmptyState
+              icon={BookOpenCheck}
+              title={t('dailyBook.loadError')}
+              description={t('dailyBook.emptyDayDescription')}
+              action={
+                <Button variant="outline" onClick={() => void dailyQuery.refetch()}>
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          ) : (
+            accountRows.map((row) => {
+              const isClosed = Boolean(row.closing?.is_closed);
+              const countedValue = isClosed
+                ? (row.closing?.counted_paise ?? 0)
+                : (countedDrafts[row.accountId] ?? row.expectedClosingPaise);
+              const difference = isClosed
+                ? (row.closing?.difference_paise ?? 0)
+                : computeCountedDifference(countedValue, row.expectedClosingPaise);
+              const isBalanced = difference === 0;
+
+              return (
+                <Card key={row.accountId}>
+                  <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+                    <div className="flex items-center gap-2">
+                      <CardTitle>{row.accountName}</CardTitle>
+                      <Badge variant="neutral">{t(`accounts.kinds.${row.accountKind}`)}</Badge>
+                    </div>
+                    <Badge variant={isClosed ? 'accent' : 'neutral'}>
+                      {isClosed ? (
+                        <Lock className="h-3 w-3" aria-hidden="true" />
+                      ) : (
+                        <Unlock className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isClosed ? t('dailyBook.closedBadge') : t('dailyBook.openBadge')}
+                      </span>
+                    </Badge>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3 rounded-xl bg-[var(--surface-muted)]/60 p-3 sm:grid-cols-4">
+                      <div>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {t('dailyBook.opening')}
+                        </p>
+                        <MoneyText paise={row.openingPaise} className="text-sm" />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {t('dailyBook.totalIn')}
+                        </p>
+                        <MoneyText paise={row.inPaise} direction="in" className="text-sm" />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {t('dailyBook.totalOut')}
+                        </p>
+                        <MoneyText paise={row.outPaise} direction="out" className="text-sm" />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {t('dailyBook.expectedClosing')}
+                        </p>
+                        <MoneyText paise={row.expectedClosingPaise} className="text-sm" />
+                      </div>
+                    </div>
+
+                    {isClosed && row.closing ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-3.5">
+                        <div className="space-y-1">
+                          <p className="text-xs text-[var(--text-muted)]">
+                            {t('dailyBook.countedLabel')}:{' '}
+                            <span className="font-semibold text-[var(--text)] tabular-nums">
+                              {formatPaise(row.closing.counted_paise)}
+                            </span>
+                          </p>
+                          <div className="flex items-center gap-1.5 text-xs font-semibold">
+                            {isBalanced ? (
+                              <span className="inline-flex items-center gap-1 text-[var(--in)]">
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('dailyBook.balanced')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[var(--warning)]">
+                                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                {difference < 0
+                                  ? t('dailyBook.shortage', {
+                                      amount: formatPaise(Math.abs(difference)),
+                                    })
+                                  : t('dailyBook.excess', { amount: formatPaise(difference) })}
+                              </span>
+                            )}
+                          </div>
+                          {row.closing.note ? (
+                            <p className="text-xs text-[var(--text-muted)]">{row.closing.note}</p>
+                          ) : null}
+                        </div>
+
+                        {canReopenDay ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setReopeningRow(row);
+                              setReopenReason('');
+                              setReopenError(null);
+                            }}
+                          >
+                            <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t('dailyBook.reopenButton')}</span>
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : canCloseDay ? (
+                      <div className="space-y-3 rounded-xl border border-[var(--border)] p-3.5">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <AmountInput
+                            key={`${row.accountId}-${selectedDate}`}
+                            label={t('dailyBook.countedLabel')}
+                            valuePaise={countedValue}
+                            onPaiseChange={(paise) =>
+                              setCountedDrafts((prev) => ({
+                                ...prev,
+                                [row.accountId]: paise,
+                              }))
+                            }
+                          />
+
+                          <div className="space-y-1.5">
+                            <label
+                              htmlFor={`close-note-${row.accountId}`}
+                              className="block text-sm font-medium"
+                            >
+                              {t('transactions.noteLabel')}
+                            </label>
+                            <Input
+                              id={`close-note-${row.accountId}`}
+                              value={noteDrafts[row.accountId] ?? ''}
+                              onChange={(e) =>
+                                setNoteDrafts((prev) => ({
+                                  ...prev,
+                                  [row.accountId]: e.target.value,
+                                }))
+                              }
+                              placeholder={t('transactions.notePlaceholder')}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                            {isBalanced ? (
+                              <span className="inline-flex items-center gap-1 text-[var(--in)]">
+                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                {t('dailyBook.balanced')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[var(--warning)]">
+                                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                                {difference < 0
+                                  ? t('dailyBook.shortage', {
+                                      amount: formatPaise(Math.abs(difference)),
+                                    })
+                                  : t('dailyBook.excess', { amount: formatPaise(difference) })}
+                              </span>
+                            )}
+                          </div>
+
+                          <Button
+                            size="sm"
+                            disabled={closeMutation.isPending}
+                            onClick={() => void handleCloseDay(row)}
+                          >
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {closeMutation.isPending
+                                ? t('dailyBook.closingDay')
+                                : t('dailyBook.closeDayButton')}
+                            </span>
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
+
+          {/* Day's Entries */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {t('dailyBook.entriesForDay', { date: formatDisplayDate(selectedDate) })}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {entries.length === 0 ? (
+                <div className="px-5 pb-6 text-sm text-[var(--text-muted)]">
+                  {t('dailyBook.emptyDayTitle')} — {t('dailyBook.emptyDayDescription')}
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--border)]">
+                  {entries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className={cn(
+                        'flex items-center justify-between gap-3 px-5 py-3',
+                        entry.status === 'void' && 'opacity-55',
+                      )}
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              'text-sm font-medium',
+                              entry.status === 'void' && 'line-through',
+                            )}
+                          >
+                            {entry.transferGroupId
+                              ? `${entry.accountName} (${t('transactions.transferBadge')})`
+                              : (entry.categoryName ?? t('transactions.uncategorized'))}
+                          </span>
+                          <Badge variant="neutral">{entry.accountName}</Badge>
+                          {entry.status === 'void' ? (
+                            <Badge variant="warning">{t('transactions.voidBadge')}</Badge>
+                          ) : null}
+                        </div>
+                        {entry.note ? (
+                          <p className="truncate text-xs text-[var(--text-muted)]">{entry.note}</p>
+                        ) : null}
+                      </div>
+                      <MoneyText
+                        paise={entry.amountPaise}
+                        direction={entry.direction}
+                        className={cn('text-sm', entry.status === 'void' && 'line-through')}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Days Needing Attention */}
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('dailyBook.attentionTitle')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {attentionQuery.isLoading ? (
+                <Skeleton className="h-24 w-full rounded-xl" />
+              ) : (attentionQuery.data ?? []).length === 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">{t('dailyBook.attentionEmpty')}</p>
+              ) : (
+                (attentionQuery.data ?? []).map((item) => (
+                  <button
+                    key={`${item.summaryDate}-${item.accountId}`}
+                    type="button"
+                    onClick={() => setSelectedDate(item.summaryDate)}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-muted)]"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {formatDisplayDate(item.summaryDate)} · {item.accountName}
+                      </p>
+                      <p className="text-xs text-[var(--warning)]">
+                        {item.issueType === 'variance'
+                          ? t('dailyBook.attentionVariance', {
+                              amount: formatPaise(item.differencePaise ?? 0, { showSign: true }),
+                            })
+                          : t('dailyBook.attentionUnclosed')}
+                      </p>
+                    </div>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <Dialog
+        open={Boolean(reopeningRow)}
+        onOpenChange={(open) => {
+          if (!open) setReopeningRow(null);
+        }}
+        title={t('dailyBook.reopenTitle')}
+        description={t('dailyBook.reopenDescription')}
+      >
+        <form onSubmit={handleReopenSubmit} className="space-y-4">
+          {reopenError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-[var(--out)]/30 bg-[var(--out-bg)] px-3 py-2 text-sm text-[var(--out)]"
+            >
+              {reopenError}
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <label htmlFor="reopen-reason" className="block text-sm font-medium">
+              {t('dailyBook.reopenReasonLabel')}
+            </label>
+            <Input
+              id="reopen-reason"
+              autoFocus
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              placeholder={t('dailyBook.reopenReasonPlaceholder')}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setReopeningRow(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={reopenMutation.isPending}>
+              {reopenMutation.isPending ? t('common.saving') : t('dailyBook.reopenButton')}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

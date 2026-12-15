@@ -1,5 +1,14 @@
-import { format, parseISO, addDays } from 'date-fns';
-import { BUSINESS_TIMEZONE } from '@/config/constants';
+import type { DateRangePreset } from '@ledgr/shared';
+import {
+  addDays,
+  endOfMonth,
+  format,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+} from 'date-fns';
+import { BUSINESS_TIMEZONE, DEFAULT_FY_START_MONTH } from '@/config/constants';
 
 const kolkataIsoFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: BUSINESS_TIMEZONE,
@@ -29,4 +38,54 @@ export function formatDisplayDate(isoDate: string, pattern = 'dd MMM yyyy'): str
 export function shiftIsoDate(isoDate: string, deltaDays: number): string {
   const parsed = parseISO(isoDate);
   return format(addDays(parsed, deltaDays), 'yyyy-MM-dd');
+}
+
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
+/**
+ * Resolves a named preset into inclusive [from, to] YYYY-MM-DD bounds in Asia/Kolkata.
+ */
+export function resolveDateRangePreset(
+  preset: DateRangePreset,
+  fyStartMonth: number = DEFAULT_FY_START_MONTH,
+  referenceDate: Date = new Date(),
+): DateRange {
+  const todayStr = getTodayKolkata(referenceDate);
+  const today = parseISO(todayStr);
+
+  switch (preset) {
+    case 'today':
+      return { from: todayStr, to: todayStr };
+    case 'yesterday': {
+      const yest = shiftIsoDate(todayStr, -1);
+      return { from: yest, to: yest };
+    }
+    case 'this_week': {
+      const monday = startOfWeek(today, { weekStartsOn: 1 });
+      return { from: format(monday, 'yyyy-MM-dd'), to: todayStr };
+    }
+    case 'this_month': {
+      const start = startOfMonth(today);
+      return { from: format(start, 'yyyy-MM-dd'), to: todayStr };
+    }
+    case 'last_month': {
+      const prev = subMonths(today, 1);
+      return {
+        from: format(startOfMonth(prev), 'yyyy-MM-dd'),
+        to: format(endOfMonth(prev), 'yyyy-MM-dd'),
+      };
+    }
+    case 'this_fy': {
+      const currentMonth = today.getMonth() + 1;
+      const fyYear = currentMonth >= fyStartMonth ? today.getFullYear() : today.getFullYear() - 1;
+      const fyStart = new Date(fyYear, fyStartMonth - 1, 1);
+      return { from: format(fyStart, 'yyyy-MM-dd'), to: todayStr };
+    }
+    case 'custom':
+    default:
+      return { from: format(startOfMonth(today), 'yyyy-MM-dd'), to: todayStr };
+  }
 }

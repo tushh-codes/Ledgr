@@ -10,6 +10,27 @@ export const DEFAULT_FY_START_MONTH = 4;
 export const DEFAULT_STAFF_BACKDATE_DAYS = 0;
 export const MAX_STAFF_BACKDATE_DAYS = 365;
 
+export const TXN_PAGE_SIZE = 50;
+export const EXPORT_BATCH_SIZE = 500;
+export const EXPORT_MAX_ROWS = 50_000;
+export const RECENT_ENTRIES_LIMIT = 8;
+export const ATTENTION_DAYS_LIMIT = 10;
+export const UNDO_VOID_REASON = 'Undone by user';
+
+export const DATE_RANGE_PRESETS = [
+  'today',
+  'yesterday',
+  'this_week',
+  'this_month',
+  'last_month',
+  'this_fy',
+  'custom',
+] as const;
+export type DateRangePreset = (typeof DATE_RANGE_PRESETS)[number];
+
+export const EXPORT_FORMATS = ['xlsx', 'pdf'] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_PASSWORD_LENGTH = 128;
 export const MAX_NAME_LENGTH = 120;

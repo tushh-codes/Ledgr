@@ -1,19 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { WEB_ROUTES } from '@/config/constants';
+import { AccountsPage } from '@/features/accounts/AccountsPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { ProtectedRoute, PublicOnlyRoute } from '@/features/auth/RouteGuards';
 import { SignupPage } from '@/features/auth/SignupPage';
-import {
-  AccountsPage,
-  DailyBookPage,
-  NotFoundPage,
-  OverviewPage,
-  PartiesPage,
-  TransactionsPage,
-} from '@/features/placeholders/PlaceholderPages';
+import { OverviewPage } from '@/features/dashboard/OverviewPage';
+import { DailyBookPage } from '@/features/day-close/DailyBookPage';
+import { NotFoundPage, PartiesPage } from '@/features/placeholders/PlaceholderPages';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 import { WorkspaceProvider } from '@/features/workspace/WorkspaceProvider';
 import { AppLayout } from './layout';
 

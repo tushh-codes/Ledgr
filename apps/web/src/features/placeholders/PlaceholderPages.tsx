@@ -1,11 +1,4 @@
-import {
-  ArrowLeftRight,
-  BookOpenCheck,
-  LayoutDashboard,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -15,99 +8,22 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { WEB_ROUTES } from '@/config/constants';
 
-interface PlaceholderPageProps {
-  titleKey: string;
-  subtitleKey: string;
-  emptyTitleKey: string;
-  emptyDescriptionKey: string;
-  phase: number;
-  icon: LucideIcon;
-}
-
-function FeaturePlaceholderPage({
-  titleKey,
-  subtitleKey,
-  emptyTitleKey,
-  emptyDescriptionKey,
-  phase,
-  icon,
-}: PlaceholderPageProps) {
+export function PartiesPage() {
   const { t } = useTranslation();
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t(titleKey)}
-        subtitle={t(subtitleKey)}
-        actions={<Badge variant="accent">{t('common.comingSoonBadge', { phase })}</Badge>}
+        title={t('pages.parties.title')}
+        subtitle={t('pages.parties.subtitle')}
+        actions={<Badge variant="accent">{t('common.comingSoonBadge', { phase: 8 })}</Badge>}
       />
-      <EmptyState icon={icon} title={t(emptyTitleKey)} description={t(emptyDescriptionKey)} />
+      <EmptyState
+        icon={Users}
+        title={t('pages.parties.emptyTitle')}
+        description={t('pages.parties.emptyDescription')}
+      />
     </div>
-  );
-}
-
-export function OverviewPage() {
-  return (
-    <FeaturePlaceholderPage
-      titleKey="pages.overview.title"
-      subtitleKey="pages.overview.subtitle"
-      emptyTitleKey="pages.overview.emptyTitle"
-      emptyDescriptionKey="pages.overview.emptyDescription"
-      phase={6}
-      icon={LayoutDashboard}
-    />
-  );
-}
-
-export function TransactionsPage() {
-  return (
-    <FeaturePlaceholderPage
-      titleKey="pages.transactions.title"
-      subtitleKey="pages.transactions.subtitle"
-      emptyTitleKey="pages.transactions.emptyTitle"
-      emptyDescriptionKey="pages.transactions.emptyDescription"
-      phase={4}
-      icon={ArrowLeftRight}
-    />
-  );
-}
-
-export function DailyBookPage() {
-  return (
-    <FeaturePlaceholderPage
-      titleKey="pages.dailyBook.title"
-      subtitleKey="pages.dailyBook.subtitle"
-      emptyTitleKey="pages.dailyBook.emptyTitle"
-      emptyDescriptionKey="pages.dailyBook.emptyDescription"
-      phase={5}
-      icon={BookOpenCheck}
-    />
-  );
-}
-
-export function AccountsPage() {
-  return (
-    <FeaturePlaceholderPage
-      titleKey="pages.accounts.title"
-      subtitleKey="pages.accounts.subtitle"
-      emptyTitleKey="pages.accounts.emptyTitle"
-      emptyDescriptionKey="pages.accounts.emptyDescription"
-      phase={4}
-      icon={Wallet}
-    />
-  );
-}
-
-export function PartiesPage() {
-  return (
-    <FeaturePlaceholderPage
-      titleKey="pages.parties.title"
-      subtitleKey="pages.parties.subtitle"
-      emptyTitleKey="pages.parties.emptyTitle"
-      emptyDescriptionKey="pages.parties.emptyDescription"
-      phase={8}
-      icon={Users}
-    />
   );
 }
 

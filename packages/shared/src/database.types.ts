@@ -459,6 +459,7 @@ export type Database = {
           sort_order: number | null
           total_in_paise: number | null
           total_out_paise: number | null
+          txn_count: number | null
           workspace_id: string | null
         }
         ComputedFields: never
@@ -542,6 +543,58 @@ export type Database = {
         }
         Returns: string
       }
+      get_dashboard_series: {
+        Args: { p_from: string; p_to: string; p_workspace_id: string }
+        Returns: {
+          closing_balance_paise: number
+          in_paise: number
+          out_paise: number
+          series_date: string
+        }[]
+      }
+      get_dashboard_summary: {
+        Args: { p_from: string; p_to: string; p_workspace_id: string }
+        Returns: {
+          month_net_paise: number
+          period_in_paise: number
+          period_net_paise: number
+          period_out_paise: number
+          today_in_paise: number
+          today_out_paise: number
+          total_balance_paise: number
+        }[]
+      }
+      get_days_needing_attention: {
+        Args: { p_limit?: number; p_workspace_id: string }
+        Returns: {
+          account_id: string
+          account_kind: Database["public"]["Enums"]["account_kind"]
+          account_name: string
+          counted_paise: number
+          difference_paise: number
+          expected_closing_paise: number
+          is_closed: boolean
+          issue_type: string
+          summary_date: string
+        }[]
+      }
+      get_expense_by_category: {
+        Args: { p_from: string; p_to: string; p_workspace_id: string }
+        Returns: {
+          category_id: string
+          category_name: string
+          total_paise: number
+          txn_count: number
+        }[]
+      }
+      get_income_by_account_kind: {
+        Args: { p_from: string; p_to: string; p_workspace_id: string }
+        Returns: {
+          kind: Database["public"]["Enums"]["account_kind"]
+          total_paise: number
+          txn_count: number
+        }[]
+      }
       has_role: {
         Args: {
           allowed_roles: Database["public"]["Enums"]["member_role"][]
@@ -553,6 +606,10 @@ export type Database = {
       ist_today: { Args: Record<PropertyKey, never>; Returns: string }
       reopen_day: {
         Args: { p_closing_id: string; p_reason: string }
+        Returns: undefined
+      }
+      reorder_accounts: {
+        Args: { p_account_ids: string[]; p_workspace_id: string }
         Returns: undefined
       }
       void_transaction: {

@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   API_ROUTES,
   API_ROUTE_PATTERNS,
+  CloseDaySchema,
+  CreateTransactionSchema,
+  CreateTransferSchema,
   CreateWorkspaceSchema,
+  ExportTransactionsQuerySchema,
   ForgotPasswordSchema,
   hasCapability,
   LoginSchema,
@@ -15,6 +19,7 @@ import {
   SignupSchema,
   TxnDirectionSchema,
   UpdateWorkspaceSettingsSchema,
+  VoidTransactionSchema,
   WEB_ROUTES,
 } from './index.js';
 
@@ -118,5 +123,59 @@ describe('@ledgr/shared contracts', () => {
         staffBackdateDays: MAX_STAFF_BACKDATE_DAYS + 1,
       }).success,
     ).toBe(false);
+  });
+
+  it('validates transaction, transfer, void, day-close, and export schemas', () => {
+    const id1 = '11111111-1111-4111-8111-111111111111';
+    const id2 = '22222222-2222-4222-8222-222222222222';
+
+    expect(
+      CreateTransactionSchema.safeParse({
+        accountId: id1,
+        direction: 'in',
+        amountPaise: 15_000,
+        txnDate: '2026-12-15',
+        note: 'Cash sale',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      CreateTransferSchema.safeParse({
+        fromAccountId: id1,
+        toAccountId: id1,
+        amountPaise: 5000,
+        txnDate: '2026-12-15',
+        note: '',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      CreateTransferSchema.safeParse({
+        fromAccountId: id1,
+        toAccountId: id2,
+        amountPaise: 5000,
+        txnDate: '2026-12-15',
+        note: 'Bank deposit',
+      }).success,
+    ).toBe(true);
+
+    expect(VoidTransactionSchema.safeParse({ reason: '   ' }).success).toBe(false);
+    expect(
+      CloseDaySchema.safeParse({
+        accountId: id1,
+        closingDate: '2026-12-15',
+        countedPaise: 0,
+        note: '',
+      }).success,
+    ).toBe(true);
+
+    const exp = ExportTransactionsQuerySchema.safeParse({
+      format: 'xlsx',
+      includeVoided: 'true',
+    });
+    expect(exp.success).toBe(true);
+    if (exp.success) {
+      expect(exp.data.includeVoided).toBe(true);
+    }
   });
 });
