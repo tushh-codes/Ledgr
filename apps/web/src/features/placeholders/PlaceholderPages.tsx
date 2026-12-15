@@ -125,37 +125,6 @@ export function SettingsPage() {
   );
 }
 
-export function AuthPlaceholderPage({ mode }: { mode: 'login' | 'signup' | 'forgot' }) {
-  const { t } = useTranslation();
-
-  const copyMap = {
-    login: { title: 'auth.loginTitle', subtitle: 'auth.loginSubtitle' },
-    signup: { title: 'auth.signupTitle', subtitle: 'auth.signupSubtitle' },
-    forgot: { title: 'auth.forgotTitle', subtitle: 'auth.forgotSubtitle' },
-  }[mode];
-
-  return (
-    <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-bold text-[var(--accent)]">{t('common.appName')}</span>
-            <Badge variant="accent">{t('common.comingSoonBadge', { phase: 3 })}</Badge>
-          </div>
-          <CardTitle>{t(copyMap.title)}</CardTitle>
-          <p className="text-sm text-[var(--text-muted)]">{t(copyMap.subtitle)}</p>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-[var(--text-muted)]">{t('auth.phaseReady')}</p>
-          <Link to={WEB_ROUTES.APP} className="block">
-            <Button className="w-full">{t('common.notFound.backHome')}</Button>
-          </Link>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 export function NotFoundPage() {
   const { t } = useTranslation();
 

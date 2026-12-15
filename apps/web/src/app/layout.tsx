@@ -4,19 +4,22 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BookOpenCheck,
+  LogOut,
   Moon,
   Plus,
   Sun,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { AmountInput } from '@/components/shared/AmountInput';
 import { MoneyText } from '@/components/shared/MoneyText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { KEYBOARD_SHORTCUTS } from '@/config/constants';
+import { KEYBOARD_SHORTCUTS, WEB_ROUTES } from '@/config/constants';
+import { useAuth } from '@/features/auth/auth-context';
 import { hasConfiguredSupabaseEnv } from '@/lib/env';
 import { cn } from '@/lib/utils';
 import { PRIMARY_NAV_ITEMS } from './navigation';
@@ -24,11 +27,25 @@ import { useTheme } from './theme-context';
 
 export function AppLayout() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [previewDirection, setPreviewDirection] = useState<TxnDirection>('in');
   const [previewPaise, setPreviewPaise] = useState<number | null>(null);
   const isSupabaseConfigured = hasConfiguredSupabaseEnv();
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+      toast.success(t('common.signedOut'));
+      navigate(WEB_ROUTES.LOGIN, { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -101,6 +118,12 @@ export function AppLayout() {
             </kbd>
           </Button>
 
+          {user?.email ? (
+            <p className="truncate px-1 text-xs text-[var(--text-muted)]" title={user.email}>
+              {user.email}
+            </p>
+          ) : null}
+
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -115,6 +138,16 @@ export function AppLayout() {
                 <Moon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>{theme === 'dark' ? t('common.theme.light') : t('common.theme.dark')}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              aria-label={t('common.signOut')}
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{signingOut ? t('common.signingOut') : t('common.signOut')}</span>
             </Button>
           </div>
         </div>
@@ -142,6 +175,15 @@ export function AppLayout() {
               ) : (
                 <Moon className="h-4 w-4" aria-hidden="true" />
               )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              aria-label={t('common.signOut')}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </header>

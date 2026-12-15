@@ -15,6 +15,12 @@
   - Created and pushed `supabase/migrations/20261215144123_init_core.sql` to the linked **dev** Supabase project (`xfuljaytreaoqesoupmn`). Includes enums, 8 core tables, `SECURITY DEFINER` helpers, triggers (updated_at, signup profile, no hard-delete transactions, immutable audit_log, opening balance lock, closed-day & `Asia/Kolkata` staff backdate enforcement), atomic RPCs (`create_workspace`, `create_transfer`, `void_transaction`, `close_day`, `reopen_day`), and `security_invoker` views (`account_balances`, `daily_summary`, `monthly_category_totals`).
   - Regenerated UTF-8 `packages/shared/src/database.types.ts` via `pnpm db:types` (`34.75 KB` `.d.ts` bundle verified).
   - Created 38-assertion `pgTAP` database test suite in `supabase/tests/00001_init_core_rls_and_rpcs.test.sql` (local execution requires Docker Desktop; live dev integration verification available via Supabase client tests).
+- Phase 2.3 (`grant_role_privileges`) + Env Wiring:
+  - Added and pushed `supabase/migrations/20261215151450_grant_role_privileges.sql` granting least-privilege table/view/sequence access to `authenticated` and `service_role` while revoking `anon` table access.
+  - Verified live dev Supabase connectivity (`service_role` 200 OK, `anon` 401 blocked) and configured `apps/web/.env.local` + `apps/api/.env` cleanly without committing secrets.
+- Phase 3.1 (Auth flows):
+  - Added shared Zod auth schemas (`LoginSchema`, `SignupSchema`, `ForgotPasswordSchema`, `ResetPasswordSchema`) in `@ledgr/shared`.
+  - Implemented `AuthProvider`, `useAuth`, `ProtectedRoute`, `PublicOnlyRoute`, `mapAuthErrorKey`, `LoginPage`, `SignupPage` (with email confirmation state), `ForgotPasswordPage`, `ResetPasswordPage`, sign-out actions in `AppLayout`, and unit/component tests.
 
 ### Architectural Decisions
 
@@ -24,5 +30,5 @@
 
 ### Open Items / Human Tasks Next
 
-1. Commit & push Phase 2 (`init_core` migration, `pgTAP` suite, updated `database.types.ts`, and updated `AGENTS.md`/`handover.md`).
-2. Proceed to **Phase 3 (Auth flows + Workspace onboarding & switching)** and verify live RLS/RPC behavior against the linked dev Supabase project.
+1. Review & approve **Phase 3.2 (Workspace onboarding wizard, `WorkspaceProvider`, `usePermissions`, Settings skeleton, and `/api/me` integration)**.
+2. Verify Supabase Dashboard Auth URL Configuration (`http://localhost:5173` in Site URL & Redirect URLs) so email confirmation and password reset links land locally.

@@ -1,8 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { WEB_ROUTES } from '@/config/constants';
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
+import { ProtectedRoute, PublicOnlyRoute } from '@/features/auth/RouteGuards';
+import { SignupPage } from '@/features/auth/SignupPage';
 import {
   AccountsPage,
-  AuthPlaceholderPage,
   DailyBookPage,
   NotFoundPage,
   OverviewPage,
@@ -16,17 +20,24 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path={WEB_ROUTES.ROOT} element={<Navigate to={WEB_ROUTES.APP} replace />} />
-      <Route path={WEB_ROUTES.LOGIN} element={<AuthPlaceholderPage mode="login" />} />
-      <Route path={WEB_ROUTES.SIGNUP} element={<AuthPlaceholderPage mode="signup" />} />
-      <Route path={WEB_ROUTES.FORGOT_PASSWORD} element={<AuthPlaceholderPage mode="forgot" />} />
 
-      <Route path={WEB_ROUTES.APP} element={<AppLayout />}>
-        <Route index element={<OverviewPage />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="daily-book" element={<DailyBookPage />} />
-        <Route path="accounts" element={<AccountsPage />} />
-        <Route path="parties" element={<PartiesPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+      <Route element={<PublicOnlyRoute />}>
+        <Route path={WEB_ROUTES.LOGIN} element={<LoginPage />} />
+        <Route path={WEB_ROUTES.SIGNUP} element={<SignupPage />} />
+        <Route path={WEB_ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+      </Route>
+
+      <Route path={WEB_ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path={WEB_ROUTES.APP} element={<AppLayout />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="daily-book" element={<DailyBookPage />} />
+          <Route path="accounts" element={<AccountsPage />} />
+          <Route path="parties" element={<PartiesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

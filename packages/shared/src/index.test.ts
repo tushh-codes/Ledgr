@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   API_ROUTES,
   API_ROUTE_PATTERNS,
+  ForgotPasswordSchema,
   hasCapability,
+  LoginSchema,
   MAX_PAISE_AMOUNT,
   NonNegativePaiseAmountSchema,
   PaiseAmountSchema,
+  ResetPasswordSchema,
   ROLE_CAPABILITIES,
+  SignupSchema,
   TxnDirectionSchema,
   WEB_ROUTES,
 } from './index.js';
@@ -48,5 +52,36 @@ describe('@ledgr/shared contracts', () => {
       '/api/workspaces/ws-123/exports/transactions',
     );
     expect(WEB_ROUTES.TRANSACTIONS).toBe('/app/transactions');
+  });
+
+  it('validates auth schemas cleanly', () => {
+    expect(
+      SignupSchema.safeParse({
+        fullName: 'Tushar',
+        email: 'tushar@example.com',
+        password: 'short',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      SignupSchema.safeParse({
+        fullName: 'Tushar',
+        email: 'tushar@example.com',
+        password: 'valid-long-password',
+      }).success,
+    ).toBe(true);
+
+    expect(LoginSchema.safeParse({ email: 'tushar@example.com', password: 'x' }).success).toBe(
+      true,
+    );
+
+    expect(ForgotPasswordSchema.safeParse({ email: 'bad' }).success).toBe(false);
+
+    expect(
+      ResetPasswordSchema.safeParse({
+        password: 'valid-long-password',
+        confirmPassword: 'mismatch-password',
+      }).success,
+    ).toBe(false);
   });
 });

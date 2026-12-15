@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { UI_LIMITS } from '@/config/constants';
+import { AuthProvider } from '@/features/auth/AuthProvider';
 import i18n from '@/lib/i18n';
 import { createQueryClient } from '@/lib/query-client';
 import { ThemeProvider } from './theme';
@@ -29,8 +30,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
-            {children}
-            <ThemedToaster />
+            <AuthProvider>
+              {children}
+              <ThemedToaster />
+            </AuthProvider>
           </BrowserRouter>
         </QueryClientProvider>
       </ThemeProvider>
