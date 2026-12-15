@@ -1,0 +1,3 @@
+-- Ledgr local development seed placeholder.
+-- Keep this file free of real user/business data.
+-- Add deterministic local-only test fixtures here once core schema migrations exist.

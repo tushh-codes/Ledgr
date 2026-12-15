@@ -198,7 +198,7 @@ WINDOWS / POWERSHELL
 
 | Capability | Owner | Admin | Staff | Viewer |
 |---|:-:|:-:|:-:|:-:|
-| View data / dashboard | ✔ | ✔ | ✔ (own entries + today's balance; setting) | ✔ |
+| View data / dashboard | ✔ | ✔ | ✔ (full workspace view per Q6) | ✔ |
 | Add transactions | ✔ | ✔ | ✔ (backdate limit) | ✘ |
 | Edit / void transactions | ✔ | ✔ | ✘ | ✘ |
 | Close / reopen day | ✔ | ✔ (close/reopen) | close ✘ | ✘ |
@@ -865,10 +865,15 @@ pnpm build
 Record answers here and update the relevant sections:
 
 ```text
-Q1:
-Q2:
-Q3:
-...
+Q1: Reference only (post office terms used by a friend). Do not hard-code MD/RD/BANK/UDHAR; keep accounts/categories configurable and generic column mapping for imports.
+Q2: Reference only; in Phase 8 udhar/khata will support recording receivables cleanly (with optional cash/account link confirmed before Phase 8 SQL).
+Q3: Reference only; treated as a configurable Account in Ledgr.
+Q4: Reference only; users can create as many Cash/UPI/Bank/Other accounts as needed.
+Q5: Simple option: single owner per workspace, one workspace created at onboarding (workspace switcher supported if invited to others).
+Q6: Simple option: staff can view full workspace balances and transaction list (still blocked from edit/void/day-close/export/settings/members and limited by staff_backdate_days).
+Q7: English only for launch (keep react-i18next strings centralized; drop Hindi UI toggle for now).
+Q8: Hosting on Render (closest region to India, e.g. Singapore).
+Q9: No GST/invoice features for v1.
 ```
 
 ---

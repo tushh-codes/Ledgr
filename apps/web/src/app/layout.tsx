@@ -4,7 +4,6 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BookOpenCheck,
-  Languages,
   Moon,
   Plus,
   Sun,
@@ -17,14 +16,14 @@ import { MoneyText } from '@/components/shared/MoneyText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { KEYBOARD_SHORTCUTS, STORAGE_KEYS } from '@/config/constants';
+import { KEYBOARD_SHORTCUTS } from '@/config/constants';
 import { hasConfiguredSupabaseEnv } from '@/lib/env';
 import { cn } from '@/lib/utils';
 import { PRIMARY_NAV_ITEMS } from './navigation';
 import { useTheme } from './theme-context';
 
 export function AppLayout() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [previewDirection, setPreviewDirection] = useState<TxnDirection>('in');
@@ -52,16 +51,6 @@ export function AppLayout() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
-
-  function toggleLanguage() {
-    const nextLang = i18n.language === 'hi' ? 'en' : 'hi';
-    void i18n.changeLanguage(nextLang);
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.LANGUAGE, nextLang);
-    } catch {
-      // Ignore storage errors in restricted contexts.
-    }
-  }
 
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)]">
@@ -127,17 +116,6 @@ export function AppLayout() {
               )}
               <span>{theme === 'dark' ? t('common.theme.light') : t('common.theme.dark')}</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleLanguage}
-              aria-label={t('common.language.label')}
-            >
-              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {i18n.language === 'hi' ? t('common.language.en') : t('common.language.hi')}
-              </span>
-            </Button>
           </div>
         </div>
       </aside>
@@ -153,14 +131,6 @@ export function AppLayout() {
             <span className="font-bold tracking-tight">{t('common.appName')}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleLanguage}
-              aria-label={t('common.language.label')}
-            >
-              <Languages className="h-4 w-4" aria-hidden="true" />
-            </Button>
             <Button
               variant="ghost"
               size="icon"

@@ -13,7 +13,15 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:start": "pnpm supabase start",
+    "db:stop": "pnpm supabase stop",
+    "db:status": "pnpm supabase status",
+    "db:migrate:new": "pnpm supabase migration new",
+    "db:push": "pnpm supabase db push",
+    "db:diff": "pnpm supabase db diff",
+    "db:types": "node scripts/generate-db-types.mjs",
+    "db:test": "pnpm supabase test db"
   },
   "keywords": [],
   "author": "",
