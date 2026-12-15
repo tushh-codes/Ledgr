@@ -19,6 +19,8 @@ const makeTxn = (overrides: Partial<TransactionRecord>): TransactionRecord => ({
   amountPaise: 1000,
   categoryId: 'cat-1',
   categoryName: 'Sales',
+  partyId: null,
+  partyName: null,
   note: '',
   transferGroupId: null,
   status: 'active',
@@ -35,6 +37,7 @@ describe('transactions helpers', () => {
       to: '2026-12-15',
       accountId: 'acc-1',
       categoryId: '',
+      partyId: 'party-1',
       direction: 'out',
       search: 'tea',
       includeVoided: true,
@@ -45,6 +48,7 @@ describe('transactions helpers', () => {
     expect(parsed.from).toBe('2026-12-01');
     expect(parsed.to).toBe('2026-12-15');
     expect(parsed.accountId).toBe('acc-1');
+    expect(parsed.partyId).toBe('party-1');
     expect(parsed.direction).toBe('out');
     expect(parsed.search).toBe('tea');
     expect(parsed.includeVoided).toBe(true);

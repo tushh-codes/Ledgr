@@ -6,9 +6,15 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { ProtectedRoute, PublicOnlyRoute } from '@/features/auth/RouteGuards';
 import { SignupPage } from '@/features/auth/SignupPage';
+import { AuditLogPage } from '@/features/audit/AuditLogPage';
 import { OverviewPage } from '@/features/dashboard/OverviewPage';
 import { DailyBookPage } from '@/features/day-close/DailyBookPage';
-import { NotFoundPage, PartiesPage } from '@/features/placeholders/PlaceholderPages';
+import { ImportPage } from '@/features/imports/ImportPage';
+import { AcceptInvitePage } from '@/features/members/AcceptInvitePage';
+import { MembersPage } from '@/features/members/MembersPage';
+import { PartiesPage } from '@/features/parties/PartiesPage';
+import { PartyDetailPage } from '@/features/parties/PartyDetailPage';
+import { NotFoundPage } from '@/features/placeholders/PlaceholderPages';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 import { WorkspaceProvider } from '@/features/workspace/WorkspaceProvider';
@@ -26,6 +32,7 @@ export function AppRouter() {
       </Route>
 
       <Route path={WEB_ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
+      <Route path={WEB_ROUTES.ACCEPT_INVITE} element={<AcceptInvitePage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route
@@ -41,6 +48,10 @@ export function AppRouter() {
           <Route path="daily-book" element={<DailyBookPage />} />
           <Route path="accounts" element={<AccountsPage />} />
           <Route path="parties" element={<PartiesPage />} />
+          <Route path="parties/:partyId" element={<PartyDetailPage />} />
+          <Route path="import" element={<ImportPage />} />
+          <Route path="members" element={<MembersPage />} />
+          <Route path="audit" element={<AuditLogPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>

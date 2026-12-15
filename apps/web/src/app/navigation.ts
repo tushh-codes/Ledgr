@@ -1,8 +1,12 @@
+import type { Capability } from '@ledgr/shared';
 import {
   ArrowLeftRight,
   BookOpenCheck,
+  FileSpreadsheet,
+  History,
   LayoutDashboard,
   Settings,
+  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -15,6 +19,7 @@ export interface NavItemConfig {
   icon: LucideIcon;
   mobilePrimary?: boolean;
   end?: boolean;
+  requiredCapability?: Capability;
 }
 
 export const PRIMARY_NAV_ITEMS: readonly NavItemConfig[] = [
@@ -48,6 +53,27 @@ export const PRIMARY_NAV_ITEMS: readonly NavItemConfig[] = [
     labelKey: 'nav.parties',
     icon: Users,
     mobilePrimary: false,
+  },
+  {
+    to: WEB_ROUTES.IMPORT,
+    labelKey: 'nav.import',
+    icon: FileSpreadsheet,
+    mobilePrimary: false,
+    requiredCapability: 'manage_accounts',
+  },
+  {
+    to: WEB_ROUTES.MEMBERS,
+    labelKey: 'nav.members',
+    icon: UserPlus,
+    mobilePrimary: false,
+    requiredCapability: 'manage_members',
+  },
+  {
+    to: WEB_ROUTES.AUDIT,
+    labelKey: 'nav.audit',
+    icon: History,
+    mobilePrimary: false,
+    requiredCapability: 'view_audit_log',
   },
   {
     to: WEB_ROUTES.SETTINGS,

@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { API_ROUTES, UI_LIMITS } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
 import { useCategories } from '@/features/categories/api';
+import { usePartyBalances } from '@/features/parties/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { formatDisplayDate, resolveDateRangePreset } from '@/lib/date';
@@ -65,6 +66,7 @@ export function TransactionsPage() {
 
   const accountsQuery = useAccountBalances(workspaceId);
   const categoriesQuery = useCategories(workspaceId);
+  const partiesQuery = usePartyBalances(workspaceId);
   const txnsQuery = useTransactionsInfinite(workspaceId, filters);
 
   function updateFilters(patch: Partial<TransactionFilterState>) {
@@ -211,7 +213,7 @@ export function TransactionsPage() {
             </div>
           ) : null}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
@@ -250,6 +252,20 @@ export function TransactionsPage() {
               {(categoriesQuery.data ?? []).map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label={t('parties.partyLabel')}
+              value={filters.partyId}
+              onChange={(e) => updateFilters({ partyId: e.target.value })}
+              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
+            >
+              <option value="">{`${t('parties.partyLabel')}: ${t('common.all')}`}</option>
+              {(partiesQuery.data ?? []).map((party) => (
+                <option key={party.partyId} value={party.partyId}>
+                  {party.name}
                 </option>
               ))}
             </select>
@@ -379,6 +395,9 @@ export function TransactionsPage() {
                               : (item.categoryName ?? t('transactions.uncategorized'))}
                           </span>
                           <Badge variant="neutral">{item.accountName}</Badge>
+                          {item.partyName ? (
+                            <Badge variant="neutral">{item.partyName}</Badge>
+                          ) : null}
                           {isTransfer ? (
                             <Badge variant="accent">{t('transactions.transferBadge')}</Badge>
                           ) : null}

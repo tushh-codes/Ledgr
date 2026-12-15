@@ -31,6 +31,25 @@ export type DateRangePreset = (typeof DATE_RANGE_PRESETS)[number];
 export const EXPORT_FORMATS = ['xlsx', 'pdf'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
+export const INVITABLE_ROLES = ['admin', 'staff', 'viewer'] as const;
+export type InvitableRole = (typeof INVITABLE_ROLES)[number];
+export const INVITE_EXPIRY_DAYS = 7;
+export const AUDIT_PAGE_SIZE = 50;
+
+export const PARTY_KINDS = ['customer', 'supplier', 'other'] as const;
+export type PartyKind = (typeof PARTY_KINDS)[number];
+
+export const PARTY_ENTRY_KINDS = ['credit_given', 'payment_received', 'opening_balance'] as const;
+export type PartyEntryKind = (typeof PARTY_ENTRY_KINDS)[number];
+
+export const MAX_PHONE_LENGTH = 20;
+export const IMPORT_MAX_PREVIEW_ROWS = 2_000;
+export const IMPORT_ALLOWED_MIME_TYPES = [
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'application/octet-stream',
+] as const;
+
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_PASSWORD_LENGTH = 128;
 export const MAX_NAME_LENGTH = 120;

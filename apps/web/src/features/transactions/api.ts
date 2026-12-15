@@ -22,6 +22,7 @@ interface RawTransactionRow {
   direction: 'in' | 'out';
   amount_paise: number;
   category_id: string | null;
+  party_id: string | null;
   note: string;
   transfer_group_id: string | null;
   status: 'active' | 'void';
@@ -29,6 +30,7 @@ interface RawTransactionRow {
   created_at: string;
   accounts: { name: string; kind: AccountKind } | { name: string; kind: AccountKind }[] | null;
   categories: { name: string } | { name: string }[] | null;
+  parties: { name: string } | { name: string }[] | null;
 }
 
 export interface TransactionCursor {
@@ -61,6 +63,7 @@ export function writeLastAccountId(accountId: string): void {
 export function mapTransactionRow(row: RawTransactionRow): TransactionRecord {
   const accountRel = Array.isArray(row.accounts) ? row.accounts[0] : row.accounts;
   const categoryRel = Array.isArray(row.categories) ? row.categories[0] : row.categories;
+  const partyRel = Array.isArray(row.parties) ? row.parties[0] : row.parties;
 
   return {
     id: row.id,
@@ -73,6 +76,8 @@ export function mapTransactionRow(row: RawTransactionRow): TransactionRecord {
     amountPaise: row.amount_paise,
     categoryId: row.category_id,
     categoryName: categoryRel?.name ?? null,
+    partyId: row.party_id,
+    partyName: partyRel?.name ?? null,
     note: row.note,
     transferGroupId: row.transfer_group_id,
     status: row.status,
@@ -92,6 +97,7 @@ export async function invalidateLedgerQueries(
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ATTENTION_DAYS(workspaceId) }),
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD_PREFIX(workspaceId) }),
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RECENT_TXNS(workspaceId) }),
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PARTIES(workspaceId) }),
   ]);
 }
 
@@ -121,7 +127,7 @@ export function useTransactionsInfinite(
       let query = supabase
         .from('transactions')
         .select(
-          'id, workspace_id, account_id, txn_date, direction, amount_paise, category_id, note, transfer_group_id, status, void_reason, created_at, accounts(name, kind), categories(name)',
+          'id, workspace_id, account_id, txn_date, direction, amount_paise, category_id, party_id, note, transfer_group_id, status, void_reason, created_at, accounts(name, kind), categories(name), parties(name)',
         )
         .eq('workspace_id', workspaceId)
         .gte('txn_date', filters.from)
@@ -139,6 +145,9 @@ export function useTransactionsInfinite(
       }
       if (filters.categoryId) {
         query = query.eq('category_id', filters.categoryId);
+      }
+      if (filters.partyId) {
+        query = query.eq('party_id', filters.partyId);
       }
       if (filters.direction) {
         query = query.eq('direction', filters.direction);
@@ -179,7 +188,9 @@ export function useCreateTransaction(workspaceId: string | undefined, userId: st
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: CreateTransactionInput): Promise<{ id: string }> => {
+    mutationFn: async (
+      input: CreateTransactionInput & { id?: string },
+    ): Promise<{ id: string }> => {
       if (!workspaceId || !userId) {
         throw new Error('Workspace context required');
       }
@@ -187,11 +198,13 @@ export function useCreateTransaction(workspaceId: string | undefined, userId: st
       const { data, error } = await supabase
         .from('transactions')
         .insert({
+          ...(input.id ? { id: input.id } : {}),
           workspace_id: workspaceId,
           account_id: input.accountId,
           direction: input.direction,
           amount_paise: input.amountPaise,
           category_id: input.categoryId ?? null,
+          party_id: input.partyId ?? null,
           txn_date: input.txnDate,
           note: input.note,
           created_by: userId,
@@ -229,6 +242,7 @@ export function useUpdateTransaction(workspaceId: string | undefined) {
           direction: input.direction,
           amount_paise: input.amountPaise,
           category_id: input.categoryId ?? null,
+          party_id: input.partyId ?? null,
           txn_date: input.txnDate,
           note: input.note,
         })

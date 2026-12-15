@@ -1,6 +1,7 @@
 import {
   API_ROUTES,
   ATTENTION_DAYS_LIMIT,
+  AUDIT_PAGE_SIZE,
   BUSINESS_TIMEZONE,
   DATE_RANGE_PRESETS,
   DEFAULT_ACCOUNT_TEMPLATES,
@@ -8,11 +9,13 @@ import {
   DEFAULT_FY_START_MONTH,
   DEFAULT_LOCALE,
   EXPORT_FORMATS,
+  INVITABLE_ROLES,
   MAX_DECIMAL_PLACES,
   MAX_PAISE_AMOUNT,
   MAX_STAFF_BACKDATE_DAYS,
   MIN_PASSWORD_LENGTH,
   PAISE_PER_RUPEE,
+  PARTY_KINDS,
   RECENT_ENTRIES_LIMIT,
   TXN_DIRECTIONS,
   TXN_PAGE_SIZE,
@@ -23,6 +26,7 @@ import {
 export {
   API_ROUTES,
   ATTENTION_DAYS_LIMIT,
+  AUDIT_PAGE_SIZE,
   BUSINESS_TIMEZONE,
   DATE_RANGE_PRESETS,
   DEFAULT_ACCOUNT_TEMPLATES,
@@ -30,11 +34,13 @@ export {
   DEFAULT_FY_START_MONTH,
   DEFAULT_LOCALE,
   EXPORT_FORMATS,
+  INVITABLE_ROLES,
   MAX_DECIMAL_PLACES,
   MAX_PAISE_AMOUNT,
   MAX_STAFF_BACKDATE_DAYS,
   MIN_PASSWORD_LENGTH,
   PAISE_PER_RUPEE,
+  PARTY_KINDS,
   RECENT_ENTRIES_LIMIT,
   TXN_DIRECTIONS,
   TXN_PAGE_SIZE,
@@ -63,6 +69,13 @@ export const QUERY_KEYS = {
     ['dashboard-income-kinds', workspaceId, from, to] as const,
   DASHBOARD_PREFIX: (workspaceId: string) => ['dashboard', workspaceId] as const,
   RECENT_TXNS: (workspaceId: string) => ['recent-txns', workspaceId] as const,
+  MEMBERS: (workspaceId: string) => ['members', workspaceId] as const,
+  INVITES: (workspaceId: string) => ['invites', workspaceId] as const,
+  AUDIT_LOG: (workspaceId: string, filterKey: string) => ['audit', workspaceId, filterKey] as const,
+  PARTIES: (workspaceId: string) => ['parties', workspaceId] as const,
+  PARTY_ENTRIES: (workspaceId: string, partyId: string) =>
+    ['party-entries', workspaceId, partyId] as const,
+  IMPORT_BATCHES: (workspaceId: string) => ['import-batches', workspaceId] as const,
 } as const;
 
 export const STORAGE_KEYS = {
@@ -70,6 +83,7 @@ export const STORAGE_KEYS = {
   LANGUAGE: 'ledgr.language',
   ACTIVE_WORKSPACE_ID: 'ledgr.workspace_id',
   LAST_ACCOUNT_ID: 'ledgr.last_account_id',
+  OFFLINE_QUEUE: 'ledgr.offline_queue',
 } as const;
 
 export const QUERY_DEFAULTS = {

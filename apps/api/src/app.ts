@@ -14,6 +14,8 @@ import { DEFAULT_CORS_ORIGINS, LOG_LEVELS, LOGGER_REDACT_PATHS } from './config/
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { exportsRouter } from './modules/exports/exports.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { importsRouter } from './modules/imports/imports.routes.js';
+import { invitesRouter } from './modules/invites/invites.routes.js';
 import { meRouter } from './modules/me/me.routes.js';
 
 export interface AppOptions {
@@ -78,6 +80,8 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(healthRouter);
   app.use(meRouter);
   app.use(exportsRouter);
+  app.use(invitesRouter);
+  app.use(importsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

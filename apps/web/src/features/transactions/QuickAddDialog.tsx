@@ -11,9 +11,11 @@ import { UI_LIMITS, UNDO_VOID_REASON } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
 import { useAuth } from '@/features/auth/auth-context';
 import { filterCategoriesByKind, useCategories } from '@/features/categories/api';
+import { usePartyBalances } from '@/features/parties/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { getTodayKolkata } from '@/lib/date';
+import { createQueuedOfflineTransaction, enqueueOfflineTransaction } from '@/lib/offline-queue';
 import { cn } from '@/lib/utils';
 import { readLastAccountId, useCreateTransaction, useVoidTransaction } from './api';
 import { getStaffMinDate } from './filters';
@@ -32,10 +34,12 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
 
   const accountsQuery = useAccountBalances(workspaceId);
   const categoriesQuery = useCategories(workspaceId);
+  const partiesQuery = usePartyBalances(workspaceId);
   const createMutation = useCreateTransaction(workspaceId, user?.id);
   const voidMutation = useVoidTransaction(workspaceId);
 
   const activeAccounts = (accountsQuery.data ?? []).filter((acc) => acc.isActive);
+  const activeParties = (partiesQuery.data ?? []).filter((p) => p.isActive);
   const today = getTodayKolkata();
   const isStaff = role === 'staff';
   const staffMinDate = getStaffMinDate(workspaceDetails?.staff_backdate_days ?? 0);
@@ -45,6 +49,7 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
   const [direction, setDirection] = useState<TxnDirection>('in');
   const [accountId, setAccountId] = useState<string>(() => readLastAccountId() ?? '');
   const [categoryId, setCategoryId] = useState<string>('');
+  const [partyId, setPartyId] = useState<string>('');
   const [note, setNote] = useState<string>('');
   const [txnDate, setTxnDate] = useState<string>(today);
   const [keepOpen, setKeepOpen] = useState<boolean>(false);
@@ -80,6 +85,7 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
       direction,
       amountPaise,
       categoryId: effectiveCategoryId || null,
+      partyId: partyId || null,
       txnDate,
       note,
     });
@@ -87,6 +93,22 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message ?? t('transactions.saveError');
       setFormError(msg.startsWith('transactions.') ? t(msg) : msg);
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine && workspaceId && user?.id) {
+      const count = enqueueOfflineTransaction(
+        createQueuedOfflineTransaction(workspaceId, user.id, parsed.data),
+      );
+      toast.info(t('offline.queuedToast', { count }));
+      setAmountPaise(null);
+      setNote('');
+      setPartyId('');
+      setResetSeq((s) => s + 1);
+      if (!keepOpen) {
+        setTxnDate(today);
+        onOpenChange(false);
+      }
       return;
     }
 
@@ -110,6 +132,7 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
 
       setAmountPaise(null);
       setNote('');
+      setPartyId('');
       setResetSeq((s) => s + 1);
       if (!keepOpen) {
         setTxnDate(today);
@@ -222,6 +245,25 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
               ))}
             </select>
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="quick-party" className="block text-sm font-medium">
+            {t('parties.partyLabel')}
+          </label>
+          <select
+            id="quick-party"
+            value={partyId}
+            onChange={(e) => setPartyId(e.target.value)}
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
+          >
+            <option value="">{t('parties.noParty')}</option>
+            {activeParties.map((party) => (
+              <option key={party.partyId} value={party.partyId}>
+                {party.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

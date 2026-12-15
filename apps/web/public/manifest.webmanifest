@@ -1,0 +1,18 @@
+{
+  "name": "Ledgr — Digital Cash Book",
+  "short_name": "Ledgr",
+  "description": "Fast, immutable daily cash book and business khata ledger.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

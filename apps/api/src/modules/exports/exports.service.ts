@@ -632,3 +632,134 @@ export async function buildDayBookPdfBuffer(dataset: DayBookExportDataset): Prom
 
   return pdfmake.createPdf(docDefinition).getBuffer();
 }
+
+export interface PartyStatementDataset {
+  workspaceName: string;
+  partyName: string;
+  partyPhone: string;
+  partyKind: string;
+  creditGivenPaise: number;
+  paymentReceivedPaise: number;
+  outstandingPaise: number;
+  entries: Array<{
+    entryDate: string;
+    kind: string;
+    note: string;
+    amountPaise: number;
+    runningOutstandingPaise: number;
+  }>;
+}
+
+export async function fetchPartyStatementDataset(
+  supabase: SupabaseClient<Database>,
+  workspaceId: string,
+  partyId: string,
+): Promise<PartyStatementDataset> {
+  const [{ data: wsRow }, { data: partyRow }, { data: entriesData }] = await Promise.all([
+    supabase.from('workspaces').select('name').eq('id', workspaceId).single(),
+    supabase
+      .from('parties')
+      .select('name, phone, kind')
+      .eq('id', partyId)
+      .eq('workspace_id', workspaceId)
+      .single(),
+    supabase
+      .from('party_entries')
+      .select('entry_date, kind, amount_paise, note')
+      .eq('workspace_id', workspaceId)
+      .eq('party_id', partyId)
+      .eq('status', 'active')
+      .order('entry_date', { ascending: true })
+      .order('created_at', { ascending: true }),
+  ]);
+
+  let creditGivenPaise = 0;
+  let paymentReceivedPaise = 0;
+  let running = 0;
+
+  const entries = (entriesData ?? []).map((e) => {
+    if (e.kind === 'payment_received') {
+      paymentReceivedPaise += e.amount_paise;
+      running -= e.amount_paise;
+    } else {
+      creditGivenPaise += e.amount_paise;
+      running += e.amount_paise;
+    }
+    return {
+      entryDate: e.entry_date,
+      kind: e.kind === 'payment_received' ? 'Payment Received' : 'Credit Given',
+      note: e.note,
+      amountPaise: e.amount_paise,
+      runningOutstandingPaise: running,
+    };
+  });
+
+  return {
+    workspaceName: wsRow?.name ?? 'Ledgr',
+    partyName: partyRow?.name ?? 'Party',
+    partyPhone: partyRow?.phone ?? '',
+    partyKind: partyRow?.kind ?? 'customer',
+    creditGivenPaise,
+    paymentReceivedPaise,
+    outstandingPaise: creditGivenPaise - paymentReceivedPaise,
+    entries,
+  };
+}
+
+export async function buildPartyStatementPdfBuffer(
+  dataset: PartyStatementDataset,
+): Promise<Buffer> {
+  ensurePdfConfigured();
+
+  const tableBody: Content[][] = [
+    [
+      { text: 'Date', bold: true },
+      { text: 'Type', bold: true },
+      { text: 'Note', bold: true },
+      { text: 'Amount', bold: true, alignment: 'right' },
+      { text: 'Balance', bold: true, alignment: 'right' },
+    ],
+    ...dataset.entries.map((entry) => [
+      { text: entry.entryDate, fontSize: 9 },
+      { text: entry.kind, fontSize: 9 },
+      { text: entry.note || '-', fontSize: 9 },
+      { text: formatPaiseInr(entry.amountPaise), fontSize: 9, alignment: 'right' as const },
+      {
+        text: formatPaiseInr(entry.runningOutstandingPaise),
+        fontSize: 9,
+        alignment: 'right' as const,
+      },
+    ]),
+  ];
+
+  const docDefinition: PdfDocDefinition = {
+    pageSize: 'A4',
+    pageMargins: [32, 40, 32, 40],
+    defaultStyle: { font: 'Roboto', fontSize: 10 },
+    content: [
+      { text: dataset.workspaceName, fontSize: 16, bold: true },
+      {
+        text: `Party Statement: ${dataset.partyName}${dataset.partyPhone ? ` (${dataset.partyPhone})` : ''}`,
+        margin: [0, 2, 0, 12],
+      },
+      {
+        table: { headerRows: 1, widths: [65, 95, '*', 80, 80], body: tableBody },
+        layout: 'lightHorizontalLines',
+      },
+      {
+        margin: [0, 14, 0, 0],
+        columns: [
+          { text: `Credit Given: ${formatPaiseInr(dataset.creditGivenPaise)}`, bold: true },
+          { text: `Received: ${formatPaiseInr(dataset.paymentReceivedPaise)}`, bold: true },
+          {
+            text: `Outstanding: ${formatPaiseInr(dataset.outstandingPaise)}`,
+            bold: true,
+            alignment: 'right',
+          },
+        ],
+      },
+    ],
+  };
+
+  return pdfmake.createPdf(docDefinition).getBuffer();
+}

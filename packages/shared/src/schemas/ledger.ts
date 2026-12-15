@@ -43,6 +43,7 @@ export const CreateTransactionSchema = z.object({
   direction: TxnDirectionSchema,
   amountPaise: PaiseAmountSchema,
   categoryId: UuidSchema.nullable().optional(),
+  partyId: UuidSchema.nullable().optional(),
   txnDate: IsoDateSchema,
   note: NoteSchema,
 });
@@ -53,6 +54,7 @@ export const UpdateTransactionSchema = z.object({
   direction: TxnDirectionSchema,
   amountPaise: PaiseAmountSchema,
   categoryId: UuidSchema.nullable().optional(),
+  partyId: UuidSchema.nullable().optional(),
   txnDate: IsoDateSchema,
   note: NoteSchema,
 });

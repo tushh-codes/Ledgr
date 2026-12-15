@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useAccountBalances } from '@/features/accounts/api';
 import { filterCategoriesByKind, useCategories } from '@/features/categories/api';
+import { usePartyBalances } from '@/features/parties/api';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { cn } from '@/lib/utils';
 import { useUpdateTransaction } from './api';
@@ -32,12 +33,14 @@ function EditTransactionForm({
 
   const accountsQuery = useAccountBalances(workspaceId);
   const categoriesQuery = useCategories(workspaceId);
+  const partiesQuery = usePartyBalances(workspaceId);
   const updateMutation = useUpdateTransaction(workspaceId);
 
   const [amountPaise, setAmountPaise] = useState<number | null>(transaction.amountPaise);
   const [direction, setDirection] = useState<TxnDirection>(transaction.direction);
   const [accountId, setAccountId] = useState(transaction.accountId);
   const [categoryId, setCategoryId] = useState(transaction.categoryId ?? '');
+  const [partyId, setPartyId] = useState(transaction.partyId ?? '');
   const [txnDate, setTxnDate] = useState(transaction.txnDate);
   const [note, setNote] = useState(transaction.note);
   const [formError, setFormError] = useState<string | null>(null);
@@ -62,6 +65,7 @@ function EditTransactionForm({
       direction,
       amountPaise,
       categoryId: categoryId || null,
+      partyId: partyId || null,
       txnDate,
       note,
     });
@@ -169,6 +173,27 @@ function EditTransactionForm({
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="edit-party" className="block text-sm font-medium">
+          {t('parties.partyLabel')}
+        </label>
+        <select
+          id="edit-party"
+          value={partyId}
+          onChange={(e) => setPartyId(e.target.value)}
+          className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
+        >
+          <option value="">{t('parties.noParty')}</option>
+          {(partiesQuery.data ?? [])
+            .filter((p) => p.isActive || p.partyId === partyId)
+            .map((party) => (
+              <option key={party.partyId} value={party.partyId}>
+                {party.name}
+              </option>
+            ))}
+        </select>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

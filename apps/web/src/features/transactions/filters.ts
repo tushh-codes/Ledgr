@@ -8,6 +8,7 @@ export interface TransactionFilterState {
   to: string;
   accountId: string;
   categoryId: string;
+  partyId: string;
   direction: '' | TxnDirection;
   search: string;
   includeVoided: boolean;
@@ -24,6 +25,8 @@ export interface TransactionRecord {
   amountPaise: number;
   categoryId: string | null;
   categoryName: string | null;
+  partyId: string | null;
+  partyName: string | null;
   note: string;
   transferGroupId: string | null;
   status: TxnStatus;
@@ -55,6 +58,7 @@ export function getDefaultTransactionFilters(
     to,
     accountId: '',
     categoryId: '',
+    partyId: '',
     direction: '',
     search: '',
     includeVoided: false,
@@ -82,6 +86,7 @@ export function parseTransactionFilters(
     to,
     accountId: params.get('accountId') ?? '',
     categoryId: params.get('categoryId') ?? '',
+    partyId: params.get('partyId') ?? '',
     direction,
     search: params.get('q') ?? '',
     includeVoided: params.get('voided') === '1',
@@ -99,6 +104,7 @@ export function buildTransactionSearchParams(state: TransactionFilterState): URL
   }
   if (state.accountId) params.set('accountId', state.accountId);
   if (state.categoryId) params.set('categoryId', state.categoryId);
+  if (state.partyId) params.set('partyId', state.partyId);
   if (state.direction) params.set('direction', state.direction);
   if (state.search.trim()) params.set('q', state.search.trim());
   if (state.includeVoided) params.set('voided', '1');

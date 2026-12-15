@@ -33,6 +33,21 @@
   - Implemented `apps/api/src/modules/exports/` (`GET /api/workspaces/:wid/exports/transactions` and `GET /api/workspaces/:wid/reports/day-book`) with `exceljs` (multi-sheet Indian number format + running balance) and `pdfmake` (A4 report with `₹` font support), role-gated to `owner/admin/viewer`, tested via Supertest.
 - Phase 6 (Dashboard):
   - Built `OverviewPage` (`/app`) with top KPI cards, clickable account balance chips, date range presets, lazy-loaded accessible `Recharts` visualizations (Daily In vs Out, Balance Trend, Expense by Category donut + list, Income by Account Mode), Recent Entries, and Days Needing Attention widgets.
+- Phase 7 (RBAC Team Management, Invites & Audit Log):
+  - Added `20261215180000_team_parties_imports.sql` migration with `workspace_invites`, hashed SHA-256 invite tokens, `SECURITY DEFINER` RPCs (`list_workspace_members`, `accept_workspace_invite`, `change_member_role`, `remove_workspace_member`), and least-privilege `GRANT`s.
+  - Built Express `invites` module (`POST /api/workspaces/:wid/invites`, isolated `getAdminClient()`), unit/Supertest tests (`invites.test.ts`), `MembersPage` (`/app/members`), `AcceptInvitePage` (`/accept-invite`), and role-filtered sidebar/mobile navigation.
+  - Built `AuditLogPage` (`/app/audit`, `owner`/`admin`) with entity & action filters, pagination (`AUDIT_PAGE_SIZE = 50`), and collapsible JSON before/after diffs.
+- Phase 8 (Parties / Khata Ledger & Generic Excel Importer):
+  - Added `parties`, `party_entries`, `party_balances` (`security_invoker = true`), `import_batches`, `transactions.party_id`, `transactions.import_batch_id`, and atomic RPCs (`record_credit_given`, `record_party_settlement`, `void_party_entry`, `commit_excel_import`, `undo_import_batch`).
+  - Built `PartiesPage` (`/app/parties`) and `PartyDetailPage` (`/app/parties/:partyId`) with Udhar Given / Payment Received dialogs, optional linked cash/bank entries, WhatsApp text summary copy, and `GET /api/workspaces/:wid/reports/party-statement/:partyId` PDF export.
+  - Wired optional Party selector into `QuickAddDialog` & `EditTransactionDialog` and Party filter + badge into `TransactionsPage`.
+  - Built Express `imports` module (`POST .../imports/preview` using `multer` + `exceljs` validating wrong year, out-of-order date, possible duplicates, total rows, invalid amounts, and closing mismatches; `POST .../imports/commit`), `imports.test.ts`, and `ImportPage` (`/app/import`).
+- Phase 9 (Hardening & Render Deployment Prep):
+  - Upgraded `/health` endpoint with Supabase connectivity status (`db: 'ok' | 'unconfigured' | 'error'`).
+  - Added `apps/api/Dockerfile`, `render.yaml` (`singapore` region), `.github/workflows/deploy-migrations.yml` (manual approval gate), and `docs/DEPLOYMENT.md`.
+- Phase 10 (PWA & Mobile Plan):
+  - Added `apps/web/public/manifest.webmanifest`, `apps/web/public/sw.js`, production service worker registration in `main.tsx`, and `docs/MOBILE_PLAN.md`.
+  - Built idempotent client-UUID offline Quick-Add queue (`apps/web/src/lib/offline-queue.ts` + `offline-queue.test.ts`) with offline status banner and automatic reconnect sync in `AppLayout`.
 
 ### Architectural Decisions
 
@@ -40,7 +55,7 @@
 - **No magic numbers or scattered URL strings**: all limits, timeouts, pagination bounds, HTTP statuses, error codes, and route paths live in `@ledgr/shared` constants.
 - **Strict integer paise** enforced from input parsing (`parseRupeesToPaise`) through Zod schemas (`PaiseAmountSchema`).
 
-### Open Items / Human Tasks Next
+### Next Steps
 
-1. Review & approve **Phase 7 (RBAC Team Management, Invites, and Audit Log viewer)**.
-2. Test local workflows end-to-end on `http://localhost:5173` (accounts, quick-add + undo, transfers, daily book close/reopen, Excel/PDF exports, dashboard charts).
+1. Deploy `ledgr-api` and `ledgr-web` on Render using `render.yaml` + Supabase environment secrets (`docs/DEPLOYMENT.md`).
+2. Perform end-to-end smoke verification of team invites, party khata PDF statements, Excel import + undo, and offline sync in staging/dev.

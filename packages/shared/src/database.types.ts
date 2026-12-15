@@ -257,6 +257,183 @@ export type Database = {
           },
         ]
       }
+      import_batches: {
+        Row: {
+          created_at: string
+          created_by: string
+          filename: string
+          id: string
+          row_count: number
+          status: Database["public"]["Enums"]["txn_status"]
+          voided_at: string | null
+          voided_by: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          filename: string
+          id?: string
+          row_count: number
+          status?: Database["public"]["Enums"]["txn_status"]
+          voided_at?: string | null
+          voided_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          filename?: string
+          id?: string
+          row_count?: number
+          status?: Database["public"]["Enums"]["txn_status"]
+          voided_at?: string | null
+          voided_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_batches_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parties: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          kind: Database["public"]["Enums"]["party_kind"]
+          name: string
+          notes: string
+          phone: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_active?: boolean
+          kind?: Database["public"]["Enums"]["party_kind"]
+          name: string
+          notes?: string
+          phone?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          kind?: Database["public"]["Enums"]["party_kind"]
+          name?: string
+          notes?: string
+          phone?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parties_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      party_entries: {
+        Row: {
+          amount_paise: number
+          created_at: string
+          created_by: string
+          entry_date: string
+          id: string
+          kind: Database["public"]["Enums"]["party_entry_kind"]
+          linked_transaction_id: string | null
+          note: string
+          party_id: string
+          status: Database["public"]["Enums"]["txn_status"]
+          updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise: number
+          created_at?: string
+          created_by: string
+          entry_date: string
+          id?: string
+          kind: Database["public"]["Enums"]["party_entry_kind"]
+          linked_transaction_id?: string | null
+          note?: string
+          party_id: string
+          status?: Database["public"]["Enums"]["txn_status"]
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          workspace_id: string
+        }
+        Update: {
+          amount_paise?: number
+          created_at?: string
+          created_by?: string
+          entry_date?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["party_entry_kind"]
+          linked_transaction_id?: string | null
+          note?: string
+          party_id?: string
+          status?: Database["public"]["Enums"]["txn_status"]
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_entries_linked_transaction_id_fkey"
+            columns: ["linked_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_entries_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_entries_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "party_entries_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -291,6 +468,7 @@ export type Database = {
           created_by: string
           direction: Database["public"]["Enums"]["txn_direction"]
           id: string
+          import_batch_id: string | null
           note: string
           party_id: string | null
           status: Database["public"]["Enums"]["txn_status"]
@@ -311,6 +489,7 @@ export type Database = {
           created_by: string
           direction: Database["public"]["Enums"]["txn_direction"]
           id?: string
+          import_batch_id?: string | null
           note?: string
           party_id?: string | null
           status?: Database["public"]["Enums"]["txn_status"]
@@ -330,6 +509,7 @@ export type Database = {
           created_by?: string
           direction?: Database["public"]["Enums"]["txn_direction"]
           id?: string
+          import_batch_id?: string | null
           note?: string
           party_id?: string | null
           status?: Database["public"]["Enums"]["txn_status"]
@@ -371,7 +551,79 @@ export type Database = {
             referencedColumns: ["category_id"]
           },
           {
+            foreignKeyName: "transactions_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
             foreignKeyName: "transactions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          revoked_at: string | null
+          role: Database["public"]["Enums"]["member_role"]
+          token_hash: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by: string
+          revoked_at?: string | null
+          role: Database["public"]["Enums"]["member_role"]
+          token_hash: string
+          workspace_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["member_role"]
+          token_hash?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_invites_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -512,8 +764,45 @@ export type Database = {
           },
         ]
       }
+      party_balances: {
+        Row: {
+          credit_given_paise: number | null
+          is_active: boolean | null
+          kind: Database["public"]["Enums"]["party_kind"] | null
+          last_activity_date: string | null
+          name: string | null
+          notes: string | null
+          outstanding_paise: number | null
+          party_id: string | null
+          payment_received_paise: number | null
+          phone: string | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "parties_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      accept_workspace_invite: {
+        Args: { p_token_hash: string }
+        Returns: string
+      }
+      change_member_role: {
+        Args: {
+          p_new_role: Database["public"]["Enums"]["member_role"]
+          p_user_id: string
+          p_workspace_id: string
+        }
+        Returns: undefined
+      }
       close_day: {
         Args: {
           p_account_id: string
@@ -522,6 +811,10 @@ export type Database = {
           p_note?: string
           p_workspace_id: string
         }
+        Returns: string
+      }
+      commit_excel_import: {
+        Args: { p_filename: string; p_rows: Json; p_workspace_id: string }
         Returns: string
       }
       create_transfer: {
@@ -604,12 +897,56 @@ export type Database = {
       }
       is_workspace_member: { Args: { ws_id: string }; Returns: boolean }
       ist_today: { Args: Record<PropertyKey, never>; Returns: string }
+      list_workspace_members: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          role: Database["public"]["Enums"]["member_role"]
+          user_id: string
+        }[]
+      }
+      record_credit_given: {
+        Args: {
+          p_account_id?: string
+          p_amount_paise: number
+          p_entry_date: string
+          p_note?: string
+          p_party_id: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      record_party_settlement: {
+        Args: {
+          p_account_id: string
+          p_amount_paise: number
+          p_entry_date: string
+          p_note?: string
+          p_party_id: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      remove_workspace_member: {
+        Args: { p_user_id: string; p_workspace_id: string }
+        Returns: undefined
+      }
       reopen_day: {
         Args: { p_closing_id: string; p_reason: string }
         Returns: undefined
       }
       reorder_accounts: {
         Args: { p_account_ids: string[]; p_workspace_id: string }
+        Returns: undefined
+      }
+      undo_import_batch: {
+        Args: { p_batch_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      void_party_entry: {
+        Args: { p_entry_id: string; p_reason: string }
         Returns: undefined
       }
       void_transaction: {
@@ -625,6 +962,8 @@ export type Database = {
       account_kind: "cash" | "upi" | "bank" | "other"
       category_kind: "income" | "expense"
       member_role: "owner" | "admin" | "staff" | "viewer"
+      party_entry_kind: "credit_given" | "payment_received" | "opening_balance"
+      party_kind: "customer" | "supplier" | "other"
       txn_direction: "in" | "out"
       txn_status: "active" | "void"
     }
@@ -760,6 +1099,8 @@ export const Constants = {
       account_kind: ["cash", "upi", "bank", "other"],
       category_kind: ["income", "expense"],
       member_role: ["owner", "admin", "staff", "viewer"],
+      party_entry_kind: ["credit_given", "payment_received", "opening_balance"],
+      party_kind: ["customer", "supplier", "other"],
       txn_direction: ["in", "out"],
       txn_status: ["active", "void"],
     },

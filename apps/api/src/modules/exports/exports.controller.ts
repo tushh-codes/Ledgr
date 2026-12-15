@@ -3,15 +3,18 @@ import {
   DayBookReportQuerySchema,
   ExportTransactionsQuerySchema,
   HTTP_STATUS,
+  UuidSchema,
 } from '@ledgr/shared';
 import type { Request, Response } from 'express';
 import { AppError } from '../../middleware/error.js';
 import {
   buildDayBookPdfBuffer,
   buildDayBookWorkbookBuffer,
+  buildPartyStatementPdfBuffer,
   buildTransactionsPdfBuffer,
   buildTransactionsWorkbookBuffer,
   fetchDayBookReportDataset,
+  fetchPartyStatementDataset,
   fetchTransactionsExportDataset,
 } from './exports.service.js';
 
@@ -71,6 +74,26 @@ export async function exportDayBook(req: Request, res: Response): Promise<void> 
 
   const buffer = await buildDayBookWorkbookBuffer(dataset);
   res.setHeader('Content-Type', XLSX_CONTENT_TYPE);
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.status(HTTP_STATUS.OK).send(buffer);
+}
+
+export async function exportPartyStatement(req: Request, res: Response): Promise<void> {
+  if (!req.supabase || !req.workspaceId) {
+    throw new AppError(
+      HTTP_STATUS.UNAUTHORIZED,
+      API_ERROR_CODES.UNAUTHORIZED,
+      'Authentication required',
+    );
+  }
+
+  const partyId = UuidSchema.parse(req.params.partyId);
+  const dataset = await fetchPartyStatementDataset(req.supabase, req.workspaceId, partyId);
+  const buffer = await buildPartyStatementPdfBuffer(dataset);
+  const safeSlug = dataset.partyName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const filename = `ledgr-party-${safeSlug || 'statement'}.pdf`;
+
+  res.setHeader('Content-Type', PDF_CONTENT_TYPE);
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.status(HTTP_STATUS.OK).send(buffer);
 }
