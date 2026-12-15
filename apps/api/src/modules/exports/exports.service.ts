@@ -52,6 +52,230 @@ function ensurePdfConfigured(): void {
 const EXCEL_INR_NUMFMT = '#,##,##0.00';
 const indianIntFormatter = new Intl.NumberFormat(DEFAULT_LOCALE, { maximumFractionDigits: 0 });
 
+const PDF_COLORS = {
+  BRAND: '#0F766E',
+  INK: '#0F172A',
+  MUTED: '#64748B',
+  BORDER: '#CBD5E1',
+  GRID: '#E2E8F0',
+  SURFACE: '#F8FAFC',
+  ZEBRA: '#F8FAFC',
+  WHITE: '#FFFFFF',
+  IN: '#059669',
+  OUT: '#E11D48',
+  WARN: '#B45309',
+} as const;
+
+const PDF_PAGE_MARGINS: [number, number, number, number] = [28, 34, 28, 42];
+const PDF_CONTENT_WIDTH = 539;
+
+function formatIstTimestamp(): string {
+  return new Intl.DateTimeFormat(DEFAULT_LOCALE, {
+    timeZone: BUSINESS_TIMEZONE,
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date());
+}
+
+function buildPdfHeader(workspaceName: string, reportTitle: string, subtitle: string): Content[] {
+  return [
+    {
+      canvas: [
+        {
+          type: 'rect',
+          x: 0,
+          y: 0,
+          w: PDF_CONTENT_WIDTH,
+          h: 4,
+          color: PDF_COLORS.BRAND,
+        },
+      ],
+      margin: [0, 0, 0, 10],
+    },
+    {
+      columns: [
+        {
+          width: '*',
+          stack: [
+            { text: workspaceName, fontSize: 17, bold: true, color: PDF_COLORS.INK },
+            {
+              text: reportTitle,
+              fontSize: 10.5,
+              bold: true,
+              color: PDF_COLORS.BRAND,
+              margin: [0, 2, 0, 1],
+            },
+            { text: subtitle, fontSize: 8.5, color: PDF_COLORS.MUTED },
+          ],
+        },
+        {
+          width: 150,
+          stack: [
+            {
+              text: 'LEDGR',
+              fontSize: 13,
+              bold: true,
+              color: PDF_COLORS.BRAND,
+              alignment: 'right',
+            },
+            { text: 'Digital Cash Book', fontSize: 8, color: PDF_COLORS.MUTED, alignment: 'right' },
+            {
+              text: `${formatIstTimestamp()} IST`,
+              fontSize: 7.5,
+              color: PDF_COLORS.MUTED,
+              alignment: 'right',
+              margin: [0, 3, 0, 0],
+            },
+          ],
+        },
+      ],
+      margin: [0, 0, 0, 10],
+    },
+    {
+      canvas: [
+        {
+          type: 'line',
+          x1: 0,
+          y1: 0,
+          x2: PDF_CONTENT_WIDTH,
+          y2: 0,
+          lineWidth: 0.75,
+          lineColor: PDF_COLORS.GRID,
+        },
+      ],
+      margin: [0, 0, 0, 12],
+    },
+  ];
+}
+
+function buildPdfFooter(currentPage: number, pageCount: number): Content {
+  return {
+    margin: [28, 8, 28, 0],
+    stack: [
+      {
+        canvas: [
+          {
+            type: 'line',
+            x1: 0,
+            y1: 0,
+            x2: PDF_CONTENT_WIDTH,
+            y2: 0,
+            lineWidth: 0.5,
+            lineColor: PDF_COLORS.GRID,
+          },
+        ],
+        margin: [0, 0, 0, 6],
+      },
+      {
+        columns: [
+          {
+            text: 'Ledgr • Verified Paise Ledger',
+            fontSize: 8,
+            color: PDF_COLORS.MUTED,
+          },
+          {
+            text: `Page ${currentPage} of ${pageCount}`,
+            fontSize: 8,
+            color: PDF_COLORS.MUTED,
+            alignment: 'right',
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function buildKpiStrip(cards: Array<{ label: string; value: string; color?: string }>): Content {
+  return {
+    margin: [0, 0, 0, 14],
+    table: {
+      widths: cards.map(() => '*'),
+      body: [
+        cards.map((card) => ({
+          stack: [
+            {
+              text: card.label.toUpperCase(),
+              fontSize: 7.5,
+              bold: true,
+              color: PDF_COLORS.MUTED,
+              margin: [0, 0, 0, 3],
+            },
+            {
+              text: card.value,
+              fontSize: 12,
+              bold: true,
+              color: card.color ?? PDF_COLORS.INK,
+            },
+          ],
+        })),
+      ],
+    },
+    layout: {
+      hLineWidth: () => 0.75,
+      vLineWidth: () => 0.75,
+      hLineColor: () => PDF_COLORS.GRID,
+      vLineColor: () => PDF_COLORS.GRID,
+      fillColor: () => PDF_COLORS.SURFACE,
+      paddingLeft: () => 10,
+      paddingRight: () => 10,
+      paddingTop: () => 8,
+      paddingBottom: () => 8,
+    },
+  };
+}
+
+const LEDGER_TABLE_LAYOUT = {
+  hLineWidth: (rowIndex: number, node: { table: { body: unknown[] } }) =>
+    rowIndex === 0 || rowIndex === 1 || rowIndex === node.table.body.length ? 0.75 : 0.5,
+  vLineWidth: () => 0,
+  hLineColor: (rowIndex: number) => (rowIndex <= 1 ? PDF_COLORS.BRAND : PDF_COLORS.GRID),
+  fillColor: (rowIndex: number) => {
+    if (rowIndex === 0) return PDF_COLORS.BRAND;
+    return rowIndex % 2 === 0 ? PDF_COLORS.ZEBRA : null;
+  },
+  paddingLeft: () => 6,
+  paddingRight: () => 6,
+  paddingTop: () => 6,
+  paddingBottom: () => 6,
+};
+
+function makeTableHeaderCell(label: string, alignment: 'left' | 'right' = 'left'): Content {
+  return {
+    text: label,
+    bold: true,
+    fontSize: 8.5,
+    color: PDF_COLORS.WHITE,
+    alignment,
+  };
+}
+
+function buildEmptyTableNotice(message: string): Content {
+  return {
+    margin: [0, 4, 0, 0],
+    table: {
+      widths: ['*'],
+      body: [
+        [
+          {
+            text: message,
+            alignment: 'center',
+            color: PDF_COLORS.MUTED,
+            fontSize: 9,
+            margin: [0, 10, 0, 10],
+          },
+        ],
+      ],
+    },
+    layout: {
+      hLineWidth: () => 0.75,
+      vLineWidth: () => 0.75,
+      hLineColor: () => PDF_COLORS.GRID,
+      vLineColor: () => PDF_COLORS.GRID,
+      fillColor: () => PDF_COLORS.SURFACE,
+    },
+  };
+}
+
 export function formatPaiseInr(paise: number): string {
   const isNeg = paise < 0;
   const absBig = BigInt(isNeg ? -paise : paise);
@@ -334,65 +558,123 @@ export async function buildTransactionsPdfBuffer(
 ): Promise<Buffer> {
   ensurePdfConfigured();
 
-  const generatedAt = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
-    timeZone: BUSINESS_TIMEZONE,
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date());
-
-  const tableBody: Content[][] = [
-    [
-      { text: 'Date', bold: true },
-      { text: 'Account', bold: true },
-      { text: 'Direction', bold: true },
-      { text: 'Category', bold: true },
-      { text: 'Note', bold: true },
-      { text: 'Amount', bold: true, alignment: 'right' },
-    ],
-    ...dataset.items.map((item) => [
-      { text: item.txnDate, fontSize: 9 },
-      { text: item.accountName, fontSize: 9 },
-      { text: item.direction === 'in' ? 'In' : 'Out', fontSize: 9 },
-      { text: item.categoryName, fontSize: 9 },
-      { text: item.note || '-', fontSize: 9 },
-      {
-        text: formatPaiseInr(item.direction === 'in' ? item.amountPaise : -item.amountPaise),
-        fontSize: 9,
-        alignment: 'right' as const,
-      },
-    ]),
+  const headers: Content[] = [
+    makeTableHeaderCell('Date'),
+    makeTableHeaderCell('Account'),
+    makeTableHeaderCell('Mode'),
+    makeTableHeaderCell('Category'),
+    makeTableHeaderCell('Note'),
+    makeTableHeaderCell('Amount', 'right'),
+    ...(dataset.includeRunningBalance ? [makeTableHeaderCell('Balance', 'right')] : []),
   ];
+
+  const rows: Content[][] = dataset.items.map((item) => {
+    const isVoid = item.status === 'void';
+    const isTransfer = item.transferGroupId !== null;
+    const amountColor = isVoid
+      ? PDF_COLORS.MUTED
+      : item.direction === 'in'
+        ? PDF_COLORS.IN
+        : PDF_COLORS.OUT;
+    const signedFormatted =
+      item.direction === 'in'
+        ? `+${formatPaiseInr(item.amountPaise)}`
+        : `-${formatPaiseInr(item.amountPaise)}`;
+
+    const row: Content[] = [
+      {
+        text: item.txnDate,
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+        decoration: isVoid ? 'lineThrough' : undefined,
+      },
+      {
+        text: item.accountName,
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+      },
+      {
+        text: isVoid ? 'Void' : isTransfer ? 'Transfer' : item.direction === 'in' ? 'In' : 'Out',
+        fontSize: 8.5,
+        bold: !isVoid && !isTransfer,
+        color: isVoid ? PDF_COLORS.WARN : isTransfer ? PDF_COLORS.MUTED : amountColor,
+      },
+      {
+        text: item.categoryName,
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+      },
+      {
+        text: item.note || '-',
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+      },
+      {
+        text: signedFormatted,
+        fontSize: 8.5,
+        bold: !isVoid,
+        color: amountColor,
+        alignment: 'right',
+        decoration: isVoid ? 'lineThrough' : undefined,
+      },
+    ];
+
+    if (dataset.includeRunningBalance) {
+      row.push({
+        text:
+          item.runningBalancePaise !== undefined ? formatPaiseInr(item.runningBalancePaise) : '-',
+        fontSize: 8.5,
+        color: PDF_COLORS.INK,
+        alignment: 'right',
+      });
+    }
+
+    return row;
+  });
+
+  const widths = dataset.includeRunningBalance
+    ? [56, 62, 42, 66, '*', 72, 72]
+    : [58, 70, 44, 72, '*', 82];
 
   const docDefinition: PdfDocDefinition = {
     pageSize: 'A4',
-    pageMargins: [32, 42, 32, 42],
-    defaultStyle: { font: 'Roboto', fontSize: 10 },
-    footer: (currentPage: number, pageCount: number) => ({
-      text: `Page ${currentPage} of ${pageCount}`,
-      alignment: 'right',
-      margin: [32, 10, 32, 0],
-      fontSize: 8,
-    }),
+    pageMargins: PDF_PAGE_MARGINS,
+    defaultStyle: { font: 'Roboto', fontSize: 9.5, color: PDF_COLORS.INK },
+    footer: buildPdfFooter,
     content: [
-      { text: dataset.workspaceName, fontSize: 16, bold: true },
-      { text: `Transactions Report (${dataset.from} to ${dataset.to})`, margin: [0, 2, 0, 2] },
-      { text: `Generated on: ${generatedAt} IST`, fontSize: 8, margin: [0, 0, 0, 12] },
-      {
-        table: {
-          headerRows: 1,
-          widths: [58, 70, 44, 72, '*', 80],
-          body: tableBody,
+      ...buildPdfHeader(
+        dataset.workspaceName,
+        'Transactions Ledger Statement',
+        `Period: ${dataset.from} to ${dataset.to}`,
+      ),
+      buildKpiStrip([
+        {
+          label: 'Total Money In',
+          value: formatPaiseInr(dataset.totalInPaise),
+          color: PDF_COLORS.IN,
         },
-        layout: 'lightHorizontalLines',
-      },
-      {
-        margin: [0, 14, 0, 0],
-        columns: [
-          { text: `Total In: ${formatPaiseInr(dataset.totalInPaise)}`, bold: true },
-          { text: `Total Out: ${formatPaiseInr(dataset.totalOutPaise)}`, bold: true },
-          { text: `Net: ${formatPaiseInr(dataset.netPaise)}`, bold: true, alignment: 'right' },
-        ],
-      },
+        {
+          label: 'Total Money Out',
+          value: formatPaiseInr(dataset.totalOutPaise),
+          color: PDF_COLORS.OUT,
+        },
+        {
+          label: 'Net Cash Flow',
+          value: formatPaiseInr(dataset.netPaise),
+          color: dataset.netPaise >= 0 ? PDF_COLORS.IN : PDF_COLORS.OUT,
+        },
+        { label: 'Entries', value: String(dataset.items.length), color: PDF_COLORS.INK },
+      ]),
+      dataset.items.length === 0
+        ? buildEmptyTableNotice('No transactions matched this date range and filter.')
+        : {
+            table: {
+              headerRows: 1,
+              widths,
+              body: [headers, ...rows],
+            },
+            layout: LEDGER_TABLE_LAYOUT,
+          },
     ],
   };
 
@@ -561,72 +843,170 @@ export async function buildDayBookWorkbookBuffer(dataset: DayBookExportDataset):
 export async function buildDayBookPdfBuffer(dataset: DayBookExportDataset): Promise<Buffer> {
   ensurePdfConfigured();
 
+  let totalOpening = 0;
+  let totalIn = 0;
+  let totalOut = 0;
+  let totalClosing = 0;
+  for (const acc of dataset.accounts) {
+    totalOpening += acc.openingPaise;
+    totalIn += acc.inPaise;
+    totalOut += acc.outPaise;
+    totalClosing += acc.expectedClosingPaise;
+  }
+
   const summaryBody: Content[][] = [
     [
-      { text: 'Account', bold: true },
-      { text: 'Opening', bold: true, alignment: 'right' },
-      { text: 'In', bold: true, alignment: 'right' },
-      { text: 'Out', bold: true, alignment: 'right' },
-      { text: 'Expected', bold: true, alignment: 'right' },
-      { text: 'Counted', bold: true, alignment: 'right' },
-      { text: 'Diff', bold: true, alignment: 'right' },
+      makeTableHeaderCell('Account'),
+      makeTableHeaderCell('Status'),
+      makeTableHeaderCell('Opening', 'right'),
+      makeTableHeaderCell('In', 'right'),
+      makeTableHeaderCell('Out', 'right'),
+      makeTableHeaderCell('Expected', 'right'),
+      makeTableHeaderCell('Counted', 'right'),
+      makeTableHeaderCell('Variance', 'right'),
     ],
-    ...dataset.accounts.map((acc) => [
-      { text: `${acc.accountName} (${acc.isClosed ? 'Closed' : 'Open'})`, fontSize: 9 },
-      { text: formatPaiseInr(acc.openingPaise), fontSize: 9, alignment: 'right' as const },
-      { text: formatPaiseInr(acc.inPaise), fontSize: 9, alignment: 'right' as const },
-      { text: formatPaiseInr(acc.outPaise), fontSize: 9, alignment: 'right' as const },
-      { text: formatPaiseInr(acc.expectedClosingPaise), fontSize: 9, alignment: 'right' as const },
-      {
-        text: acc.countedPaise !== null ? formatPaiseInr(acc.countedPaise) : '-',
-        fontSize: 9,
-        alignment: 'right' as const,
-      },
-      {
-        text: acc.differencePaise !== null ? formatPaiseInr(acc.differencePaise) : '-',
-        fontSize: 9,
-        alignment: 'right' as const,
-      },
-    ]),
+    ...dataset.accounts.map((acc) => {
+      const diffColor =
+        acc.differencePaise === null
+          ? PDF_COLORS.MUTED
+          : acc.differencePaise === 0
+            ? PDF_COLORS.IN
+            : PDF_COLORS.WARN;
+      return [
+        { text: acc.accountName, fontSize: 8.5, bold: true },
+        {
+          text: acc.isClosed ? 'CLOSED' : 'OPEN',
+          fontSize: 7.5,
+          bold: true,
+          color: acc.isClosed ? PDF_COLORS.BRAND : PDF_COLORS.WARN,
+        },
+        { text: formatPaiseInr(acc.openingPaise), fontSize: 8.5, alignment: 'right' as const },
+        {
+          text: formatPaiseInr(acc.inPaise),
+          fontSize: 8.5,
+          color: PDF_COLORS.IN,
+          alignment: 'right' as const,
+        },
+        {
+          text: formatPaiseInr(acc.outPaise),
+          fontSize: 8.5,
+          color: PDF_COLORS.OUT,
+          alignment: 'right' as const,
+        },
+        {
+          text: formatPaiseInr(acc.expectedClosingPaise),
+          fontSize: 8.5,
+          bold: true,
+          alignment: 'right' as const,
+        },
+        {
+          text: acc.countedPaise !== null ? formatPaiseInr(acc.countedPaise) : '-',
+          fontSize: 8.5,
+          alignment: 'right' as const,
+        },
+        {
+          text: acc.differencePaise !== null ? formatPaiseInr(acc.differencePaise) : '-',
+          fontSize: 8.5,
+          bold: acc.differencePaise !== null,
+          color: diffColor,
+          alignment: 'right' as const,
+        },
+      ];
+    }),
   ];
+
+  const entryRows: Content[][] = dataset.entries.map((entry) => {
+    const isIn = entry.direction === 'in';
+    const isVoid = entry.status === 'void';
+    return [
+      {
+        text: entry.accountName,
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+      },
+      {
+        text: isVoid ? 'Void' : isIn ? 'In' : 'Out',
+        fontSize: 8.5,
+        bold: !isVoid,
+        color: isVoid ? PDF_COLORS.WARN : isIn ? PDF_COLORS.IN : PDF_COLORS.OUT,
+      },
+      {
+        text: entry.categoryName,
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+      },
+      {
+        text: entry.note || '-',
+        fontSize: 8.5,
+        color: isVoid ? PDF_COLORS.MUTED : PDF_COLORS.INK,
+      },
+      {
+        text: `${isIn ? '+' : '-'}${formatPaiseInr(entry.amountPaise)}`,
+        fontSize: 8.5,
+        bold: !isVoid,
+        color: isVoid ? PDF_COLORS.MUTED : isIn ? PDF_COLORS.IN : PDF_COLORS.OUT,
+        alignment: 'right' as const,
+        decoration: isVoid ? ('lineThrough' as const) : undefined,
+      },
+    ];
+  });
 
   const entryBody: Content[][] = [
     [
-      { text: 'Account', bold: true },
-      { text: 'Dir', bold: true },
-      { text: 'Category', bold: true },
-      { text: 'Note', bold: true },
-      { text: 'Amount', bold: true, alignment: 'right' },
+      makeTableHeaderCell('Account'),
+      makeTableHeaderCell('Dir'),
+      makeTableHeaderCell('Category'),
+      makeTableHeaderCell('Note'),
+      makeTableHeaderCell('Amount', 'right'),
     ],
-    ...dataset.entries.map((entry) => [
-      { text: entry.accountName, fontSize: 9 },
-      { text: entry.direction === 'in' ? 'In' : 'Out', fontSize: 9 },
-      { text: entry.categoryName, fontSize: 9 },
-      { text: entry.note || '-', fontSize: 9 },
-      {
-        text: formatPaiseInr(entry.direction === 'in' ? entry.amountPaise : -entry.amountPaise),
-        fontSize: 9,
-        alignment: 'right' as const,
-      },
-    ]),
+    ...entryRows,
   ];
 
   const docDefinition: PdfDocDefinition = {
     pageSize: 'A4',
-    pageMargins: [32, 40, 32, 40],
-    defaultStyle: { font: 'Roboto', fontSize: 10 },
+    pageMargins: PDF_PAGE_MARGINS,
+    defaultStyle: { font: 'Roboto', fontSize: 9.5, color: PDF_COLORS.INK },
+    footer: buildPdfFooter,
     content: [
-      { text: dataset.workspaceName, fontSize: 16, bold: true },
-      { text: `Day Book Report — ${dataset.date}`, margin: [0, 2, 0, 12] },
+      ...buildPdfHeader(
+        dataset.workspaceName,
+        'Daily Cash Book & Closing Report',
+        `Business Date: ${dataset.date}`,
+      ),
+      buildKpiStrip([
+        { label: 'Total Opening', value: formatPaiseInr(totalOpening) },
+        { label: 'Money In', value: formatPaiseInr(totalIn), color: PDF_COLORS.IN },
+        { label: 'Money Out', value: formatPaiseInr(totalOut), color: PDF_COLORS.OUT },
+        { label: 'Expected Closing', value: formatPaiseInr(totalClosing), color: PDF_COLORS.BRAND },
+      ]),
       {
-        table: { headerRows: 1, widths: ['*', 65, 60, 60, 65, 65, 60], body: summaryBody },
-        layout: 'lightHorizontalLines',
+        text: 'Account Summary',
+        fontSize: 10.5,
+        bold: true,
+        color: PDF_COLORS.INK,
+        margin: [0, 0, 0, 6],
       },
-      { text: 'Entries', bold: true, margin: [0, 16, 0, 6] },
       {
-        table: { headerRows: 1, widths: [75, 36, 85, '*', 80], body: entryBody },
-        layout: 'lightHorizontalLines',
+        table: {
+          headerRows: 1,
+          widths: ['*', 44, 58, 54, 54, 60, 58, 54],
+          body: summaryBody,
+        },
+        layout: LEDGER_TABLE_LAYOUT,
       },
+      {
+        text: `Entries (${dataset.entries.length})`,
+        fontSize: 10.5,
+        bold: true,
+        color: PDF_COLORS.INK,
+        margin: [0, 16, 0, 6],
+      },
+      dataset.entries.length === 0
+        ? buildEmptyTableNotice('No entries recorded on this date.')
+        : {
+            table: { headerRows: 1, widths: [72, 36, 85, '*', 80], body: entryBody },
+            layout: LEDGER_TABLE_LAYOUT,
+          },
     ],
   };
 
@@ -711,53 +1091,81 @@ export async function buildPartyStatementPdfBuffer(
 ): Promise<Buffer> {
   ensurePdfConfigured();
 
-  const tableBody: Content[][] = [
-    [
-      { text: 'Date', bold: true },
-      { text: 'Type', bold: true },
-      { text: 'Note', bold: true },
-      { text: 'Amount', bold: true, alignment: 'right' },
-      { text: 'Balance', bold: true, alignment: 'right' },
-    ],
-    ...dataset.entries.map((entry) => [
-      { text: entry.entryDate, fontSize: 9 },
-      { text: entry.kind, fontSize: 9 },
-      { text: entry.note || '-', fontSize: 9 },
-      { text: formatPaiseInr(entry.amountPaise), fontSize: 9, alignment: 'right' as const },
+  const entryRows: Content[][] = dataset.entries.map((entry) => {
+    const isPayment = entry.kind === 'Payment Received';
+    return [
+      { text: entry.entryDate, fontSize: 8.5 },
       {
-        text: formatPaiseInr(entry.runningOutstandingPaise),
-        fontSize: 9,
+        text: entry.kind,
+        fontSize: 8.5,
+        bold: true,
+        color: isPayment ? PDF_COLORS.IN : PDF_COLORS.OUT,
+      },
+      { text: entry.note || '-', fontSize: 8.5 },
+      {
+        text: `${isPayment ? '-' : '+'}${formatPaiseInr(entry.amountPaise)}`,
+        fontSize: 8.5,
+        bold: true,
+        color: isPayment ? PDF_COLORS.IN : PDF_COLORS.OUT,
         alignment: 'right' as const,
       },
-    ]),
+      {
+        text: formatPaiseInr(entry.runningOutstandingPaise),
+        fontSize: 8.5,
+        bold: true,
+        alignment: 'right' as const,
+      },
+    ];
+  });
+
+  const tableBody: Content[][] = [
+    [
+      makeTableHeaderCell('Date'),
+      makeTableHeaderCell('Type'),
+      makeTableHeaderCell('Note'),
+      makeTableHeaderCell('Amount', 'right'),
+      makeTableHeaderCell('Balance', 'right'),
+    ],
+    ...entryRows,
   ];
+
+  const partyMeta = `${dataset.partyName} (${dataset.partyKind.toUpperCase()})${
+    dataset.partyPhone ? ` • ${dataset.partyPhone}` : ''
+  }`;
 
   const docDefinition: PdfDocDefinition = {
     pageSize: 'A4',
-    pageMargins: [32, 40, 32, 40],
-    defaultStyle: { font: 'Roboto', fontSize: 10 },
+    pageMargins: PDF_PAGE_MARGINS,
+    defaultStyle: { font: 'Roboto', fontSize: 9.5, color: PDF_COLORS.INK },
+    footer: buildPdfFooter,
     content: [
-      { text: dataset.workspaceName, fontSize: 16, bold: true },
-      {
-        text: `Party Statement: ${dataset.partyName}${dataset.partyPhone ? ` (${dataset.partyPhone})` : ''}`,
-        margin: [0, 2, 0, 12],
-      },
-      {
-        table: { headerRows: 1, widths: [65, 95, '*', 80, 80], body: tableBody },
-        layout: 'lightHorizontalLines',
-      },
-      {
-        margin: [0, 14, 0, 0],
-        columns: [
-          { text: `Credit Given: ${formatPaiseInr(dataset.creditGivenPaise)}`, bold: true },
-          { text: `Received: ${formatPaiseInr(dataset.paymentReceivedPaise)}`, bold: true },
-          {
-            text: `Outstanding: ${formatPaiseInr(dataset.outstandingPaise)}`,
-            bold: true,
-            alignment: 'right',
+      ...buildPdfHeader(dataset.workspaceName, 'Party Khata Statement', partyMeta),
+      buildKpiStrip([
+        {
+          label: 'Total Credit Given',
+          value: formatPaiseInr(dataset.creditGivenPaise),
+          color: PDF_COLORS.OUT,
+        },
+        {
+          label: 'Payments Received',
+          value: formatPaiseInr(dataset.paymentReceivedPaise),
+          color: PDF_COLORS.IN,
+        },
+        {
+          label: dataset.outstandingPaise > 0 ? 'Balance Receivable' : 'Net Status',
+          value:
+            dataset.outstandingPaise === 0
+              ? 'Settled (₹0.00)'
+              : formatPaiseInr(dataset.outstandingPaise),
+          color: dataset.outstandingPaise > 0 ? PDF_COLORS.WARN : PDF_COLORS.IN,
+        },
+      ]),
+      dataset.entries.length === 0
+        ? buildEmptyTableNotice('No active khata entries for this party yet.')
+        : {
+            table: { headerRows: 1, widths: [65, 96, '*', 80, 82], body: tableBody },
+            layout: LEDGER_TABLE_LAYOUT,
           },
-        ],
-      },
     ],
   };
 

@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { useAccountBalances } from '@/features/accounts/api';
 import { invalidateLedgerQueries } from '@/features/transactions/api';
 import { useWorkspace } from '@/features/workspace/workspace-context';
@@ -248,7 +249,7 @@ export function ImportPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
                 <label className="text-xs font-medium">{t('imports.sheetLabel')}</label>
-                <select
+                <Select
                   value={selectedSheetIndex}
                   onChange={(e) => {
                     const idx = Number(e.target.value);
@@ -261,60 +262,50 @@ export function ImportPage() {
                       setOutCols(s.proposedMapping.outColumns);
                     }
                   }}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
                 >
                   {preview.sheets.map((s, idx) => (
                     <option key={s.sheetName} value={idx}>
                       {s.sheetName}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-medium">{t('imports.targetAccountLabel')}</label>
-                <select
+                <Select
                   value={effectiveAccountId}
                   onChange={(e) => setTargetAccountId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
                 >
                   {activeAccounts.map((a) => (
                     <option key={a.accountId} value={a.accountId}>
                       {a.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-medium">{t('imports.dateColLabel')}</label>
-                <select
-                  value={dateCol}
-                  onChange={(e) => setDateCol(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
-                >
+                <Select value={dateCol} onChange={(e) => setDateCol(e.target.value)}>
                   {currentSheet.columns.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-medium">{t('imports.noteColLabel')}</label>
-                <select
-                  value={noteCol}
-                  onChange={(e) => setNoteCol(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
-                >
+                <Select value={noteCol} onChange={(e) => setNoteCol(e.target.value)}>
                   <option value="">{t('common.none')}</option>
                   {currentSheet.columns.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 

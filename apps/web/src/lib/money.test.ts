@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PAISE_AMOUNT } from '@/config/constants';
-import { formatPaise, formatTypingRupees, parseRupeesToPaise } from './money';
+import {
+  evaluateRupeeExpression,
+  formatPaise,
+  formatTypingRupees,
+  parseRupeesToPaise,
+} from './money';
 
 describe('parseRupeesToPaise', () => {
   it('parses valid integer and decimal rupee strings', () => {
@@ -49,5 +54,15 @@ describe('formatTypingRupees', () => {
     expect(formatTypingRupees('123456')).toBe('1,23,456');
     expect(formatTypingRupees('123456.')).toBe('1,23,456.');
     expect(formatTypingRupees('123456.599')).toBe('1,23,456.59');
+  });
+});
+
+describe('evaluateRupeeExpression', () => {
+  it('evaluates quick addition and subtraction in integer paise', () => {
+    expect(evaluateRupeeExpression('500+250')).toBe(75_000);
+    expect(evaluateRupeeExpression('1,200.50 - 200.25 + 100')).toBe(110_025);
+    expect(evaluateRupeeExpression('100-150')).toBeNull();
+    expect(evaluateRupeeExpression('+100')).toBeNull();
+    expect(evaluateRupeeExpression('100+')).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UI_LIMITS, WEB_ROUTES } from '@/config/constants';
 import { useAuth } from '@/features/auth/auth-context';
@@ -188,18 +189,17 @@ export function PartiesPage() {
               <label htmlFor="party-kind" className="block text-sm font-medium">
                 {t('parties.kindLabel')}
               </label>
-              <select
+              <Select
                 id="party-kind"
                 value={kind}
                 onChange={(e) => setKind(e.target.value as PartyKind)}
-                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
               >
                 {PARTY_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {t(`parties.kinds.${k}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 

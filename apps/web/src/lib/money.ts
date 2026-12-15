@@ -113,3 +113,41 @@ export function paiseToRupeeInputString(paise: number): string {
 
   return rem === 0 ? whole : `${whole}.${String(rem).padStart(MAX_DECIMAL_PLACES, '0')}`;
 }
+
+/**
+ * Evaluates simple integer/decimal `+` / `-` rupee expressions (e.g. "500+250-50")
+ * using pure integer paise arithmetic. Returns null if invalid or <= 0.
+ */
+export function evaluateRupeeExpression(input: string): number | null {
+  const cleaned = input.trim().replaceAll(',', '').replaceAll(' ', '');
+  if (!cleaned) {
+    return null;
+  }
+
+  if (!/[+-]/.test(cleaned)) {
+    return parseRupeesToPaise(cleaned);
+  }
+
+  // Split into signed terms while rejecting leading operators or double operators.
+  const tokens = cleaned.match(/[+-]?[^+-]+/g);
+  if (!tokens || tokens.join('') !== cleaned || /^[+-]/.test(cleaned)) {
+    return null;
+  }
+
+  let running = 0n;
+  for (const token of tokens) {
+    const sign = token.startsWith('-') ? -1n : 1n;
+    const rawNum = token.startsWith('+') || token.startsWith('-') ? token.slice(1) : token;
+    const paise = parseRupeesToPaise(rawNum);
+    if (paise === null) {
+      return null;
+    }
+    running += sign * BigInt(paise);
+  }
+
+  if (running < 0n || running > BigInt(MAX_PAISE_AMOUNT)) {
+    return null;
+  }
+
+  return Number(running);
+}

@@ -31,9 +31,6 @@ export type DateRangePreset = (typeof DATE_RANGE_PRESETS)[number];
 export const EXPORT_FORMATS = ['xlsx', 'pdf'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
-export const INVITABLE_ROLES = ['admin', 'staff', 'viewer'] as const;
-export type InvitableRole = (typeof INVITABLE_ROLES)[number];
-export const INVITE_EXPIRY_DAYS = 7;
 export const AUDIT_PAGE_SIZE = 50;
 
 export const PARTY_KINDS = ['customer', 'supplier', 'other'] as const;

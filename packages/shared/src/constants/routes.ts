@@ -12,7 +12,6 @@ export const API_ROUTE_PATTERNS = {
   WORKSPACE_REPORTS_PARTY_STATEMENT: `${API_PREFIX}/workspaces/:wid/reports/party-statement/:partyId`,
   WORKSPACE_IMPORTS_PREVIEW: `${API_PREFIX}/workspaces/:wid/imports/preview`,
   WORKSPACE_IMPORTS_COMMIT: `${API_PREFIX}/workspaces/:wid/imports/commit`,
-  WORKSPACE_INVITES: `${API_PREFIX}/workspaces/:wid/invites`,
 } as const;
 
 /**
@@ -30,7 +29,6 @@ export const API_ROUTES = {
   IMPORTS_PREVIEW: (workspaceId: string) =>
     `${API_PREFIX}/workspaces/${workspaceId}/imports/preview`,
   IMPORTS_COMMIT: (workspaceId: string) => `${API_PREFIX}/workspaces/${workspaceId}/imports/commit`,
-  INVITES: (workspaceId: string) => `${API_PREFIX}/workspaces/${workspaceId}/invites`,
 } as const;
 
 /**
@@ -42,14 +40,12 @@ export const WEB_ROUTES = {
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
-  ACCEPT_INVITE: '/accept-invite',
   APP: '/app',
   TRANSACTIONS: '/app/transactions',
   DAILY_BOOK: '/app/daily-book',
   ACCOUNTS: '/app/accounts',
   PARTIES: '/app/parties',
   IMPORT: '/app/import',
-  MEMBERS: '/app/members',
   AUDIT: '/app/audit',
   SETTINGS: '/app/settings',
 } as const;

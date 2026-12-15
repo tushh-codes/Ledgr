@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { API_ROUTES, UI_LIMITS } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
@@ -35,6 +36,7 @@ import { useTransactionsInfinite } from './api';
 import {
   buildTransactionSearchParams,
   computeFilteredTotals,
+  getDefaultTransactionFilters,
   groupTransactionsByDate,
   parseTransactionFilters,
   type TransactionFilterState,
@@ -178,22 +180,58 @@ export function TransactionsPage() {
       {/* Filter Bar */}
       <Card>
         <CardContent className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {DATE_RANGE_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => updateFilters({ preset: preset as DateRangePreset })}
-                className={cn(
-                  'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
-                  filters.preset === preset
-                    ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-                    : 'bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]',
-                )}
-              >
-                {t(`datePresets.${preset}`)}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {DATE_RANGE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => updateFilters({ preset: preset as DateRangePreset })}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
+                    filters.preset === preset
+                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]',
+                  )}
+                >
+                  {t(`datePresets.${preset}`)}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-muted)] select-none">
+                <input
+                  type="checkbox"
+                  checked={filters.includeVoided}
+                  onChange={(e) => updateFilters({ includeVoided: e.target.checked })}
+                  className="h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                />
+                <span>{t('transactions.showVoided')}</span>
+              </label>
+
+              {filters.accountId ||
+              filters.categoryId ||
+              filters.partyId ||
+              filters.direction ||
+              filters.search ||
+              filters.includeVoided ||
+              filters.preset !== 'this_month' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchDraft('');
+                    setSearchParams(
+                      buildTransactionSearchParams(getDefaultTransactionFilters(fyStartMonth)),
+                      { replace: true },
+                    );
+                  }}
+                  className="text-xs font-medium text-[var(--accent)] hover:underline"
+                >
+                  {t('transactions.clearFilters')}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {filters.preset === 'custom' ? (
@@ -213,8 +251,8 @@ export function TransactionsPage() {
             </div>
           ) : null}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="relative">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="relative lg:col-span-4">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
@@ -228,11 +266,11 @@ export function TransactionsPage() {
               />
             </div>
 
-            <select
+            <Select
+              containerClassName="lg:col-span-2"
               aria-label={t('transactions.accountLabel')}
               value={filters.accountId}
               onChange={(e) => updateFilters({ accountId: e.target.value })}
-              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             >
               <option value="">{`${t('transactions.accountLabel')}: ${t('common.all')}`}</option>
               {(accountsQuery.data ?? []).map((acc) => (
@@ -240,13 +278,13 @@ export function TransactionsPage() {
                   {acc.name}
                 </option>
               ))}
-            </select>
+            </Select>
 
-            <select
+            <Select
+              containerClassName="lg:col-span-2"
               aria-label={t('transactions.categoryLabel')}
               value={filters.categoryId}
               onChange={(e) => updateFilters({ categoryId: e.target.value })}
-              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             >
               <option value="">{`${t('transactions.categoryLabel')}: ${t('common.all')}`}</option>
               {(categoriesQuery.data ?? []).map((cat) => (
@@ -254,47 +292,35 @@ export function TransactionsPage() {
                   {cat.name}
                 </option>
               ))}
-            </select>
+            </Select>
 
-            <select
-              aria-label={t('parties.partyLabel')}
+            <Select
+              containerClassName="lg:col-span-2"
+              aria-label={t('parties.filterLabel')}
               value={filters.partyId}
               onChange={(e) => updateFilters({ partyId: e.target.value })}
-              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             >
-              <option value="">{`${t('parties.partyLabel')}: ${t('common.all')}`}</option>
+              <option value="">{`${t('parties.filterLabel')}: ${t('common.all')}`}</option>
               {(partiesQuery.data ?? []).map((party) => (
                 <option key={party.partyId} value={party.partyId}>
                   {party.name}
                 </option>
               ))}
-            </select>
+            </Select>
 
-            <div className="flex items-center gap-3">
-              <select
-                aria-label="Direction filter"
-                value={filters.direction}
-                onChange={(e) => updateFilters({ direction: e.target.value as '' | TxnDirection })}
-                className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
-              >
-                <option value="">{t('common.all')}</option>
-                {TXN_DIRECTIONS.map((dir) => (
-                  <option key={dir} value={dir}>
-                    {dir === 'in' ? t('transactions.moneyIn') : t('transactions.moneyOut')}
-                  </option>
-                ))}
-              </select>
-
-              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
-                <input
-                  type="checkbox"
-                  checked={filters.includeVoided}
-                  onChange={(e) => updateFilters({ includeVoided: e.target.checked })}
-                  className="h-4 w-4 rounded border-[var(--border)]"
-                />
-                <span>{t('transactions.showVoided')}</span>
-              </label>
-            </div>
+            <Select
+              containerClassName="lg:col-span-2"
+              aria-label={t('transactions.directionLabel')}
+              value={filters.direction}
+              onChange={(e) => updateFilters({ direction: e.target.value as '' | TxnDirection })}
+            >
+              <option value="">{`${t('transactions.directionLabel')}: ${t('common.all')}`}</option>
+              {TXN_DIRECTIONS.map((dir) => (
+                <option key={dir} value={dir}>
+                  {dir === 'in' ? t('transactions.moneyIn') : t('transactions.moneyOut')}
+                </option>
+              ))}
+            </Select>
           </div>
         </CardContent>
       </Card>

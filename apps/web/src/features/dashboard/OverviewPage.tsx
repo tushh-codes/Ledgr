@@ -209,16 +209,18 @@ export function OverviewPage() {
                 <Input
                   type="date"
                   aria-label="From date"
+                  containerClassName="w-38"
                   value={customRange.from}
                   onChange={(e) => setCustomRange((r) => ({ ...r, from: e.target.value }))}
-                  className="h-8 w-36 text-xs"
+                  className="h-8 text-xs"
                 />
                 <Input
                   type="date"
                   aria-label="To date"
+                  containerClassName="w-38"
                   value={customRange.to}
                   onChange={(e) => setCustomRange((r) => ({ ...r, to: e.target.value }))}
-                  className="h-8 w-36 text-xs"
+                  className="h-8 text-xs"
                 />
               </div>
             ) : null}

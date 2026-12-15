@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
+import { Select } from '@/components/ui/select';
 import { useWorkspace } from './workspace-context';
 
 export function WorkspaceSwitcher() {
@@ -34,18 +35,18 @@ export function WorkspaceSwitcher() {
         </label>
         <Badge variant="neutral">{roleLabel}</Badge>
       </div>
-      <select
+      <Select
         id="workspace-switcher"
         value={activeWorkspace.workspaceId}
         onChange={(e) => setActiveWorkspaceId(e.target.value)}
-        className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-sm font-medium text-[var(--text)]"
+        className="h-9 font-medium"
       >
         {memberships.map((ws) => (
           <option key={ws.workspaceId} value={ws.workspaceId}>
             {ws.workspaceName ?? ws.workspaceId}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

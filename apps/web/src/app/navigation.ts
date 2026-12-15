@@ -6,7 +6,6 @@ import {
   History,
   LayoutDashboard,
   Settings,
-  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
@@ -60,13 +59,6 @@ export const PRIMARY_NAV_ITEMS: readonly NavItemConfig[] = [
     icon: FileSpreadsheet,
     mobilePrimary: false,
     requiredCapability: 'manage_accounts',
-  },
-  {
-    to: WEB_ROUTES.MEMBERS,
-    labelKey: 'nav.members',
-    icon: UserPlus,
-    mobilePrimary: false,
-    requiredCapability: 'manage_members',
   },
   {
     to: WEB_ROUTES.AUDIT,

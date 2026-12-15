@@ -2,6 +2,7 @@ import { CloseDaySchema, ReopenDaySchema, type ExportFormat } from '@ledgr/share
 import {
   AlertTriangle,
   BookOpenCheck,
+  Calculator,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -22,7 +23,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { API_ROUTES, UI_LIMITS } from '@/config/constants';
+import {
+  API_ROUTES,
+  CURRENCY_SYMBOL,
+  INR_DENOMINATIONS,
+  PAISE_PER_RUPEE,
+  UI_LIMITS,
+} from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
@@ -48,6 +55,9 @@ export function DailyBookPage() {
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKolkata());
   const [countedDrafts, setCountedDrafts] = useState<Record<string, number | null>>({});
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [denomOpenFor, setDenomOpenFor] = useState<string | null>(null);
+  const [denomCounts, setDenomCounts] = useState<Record<string, Record<number, number>>>({});
+  const [calcApplySeq, setCalcApplySeq] = useState(0);
   const [reopeningRow, setReopeningRow] = useState<DailyBookAccountSummary | null>(null);
   const [reopenReason, setReopenReason] = useState('');
   const [reopenError, setReopenError] = useState<string | null>(null);
@@ -151,12 +161,13 @@ export function DailyBookPage() {
               </Button>
               <Input
                 type="date"
+                containerClassName="w-40"
                 value={selectedDate}
                 onChange={(e) => {
                   if (e.target.value) setSelectedDate(e.target.value);
                 }}
                 aria-label={t('common.date')}
-                className="h-8 w-40 border-0 bg-transparent px-2 text-sm font-medium"
+                className="h-8 border-0 bg-transparent px-2 text-sm font-medium"
               />
               <Button
                 variant="ghost"
@@ -336,7 +347,7 @@ export function DailyBookPage() {
                       <div className="space-y-3 rounded-xl border border-[var(--border)] p-3.5">
                         <div className="grid gap-3 sm:grid-cols-2">
                           <AmountInput
-                            key={`${row.accountId}-${selectedDate}`}
+                            key={`${row.accountId}-${selectedDate}-${calcApplySeq}`}
                             label={t('dailyBook.countedLabel')}
                             valuePaise={countedValue}
                             onPaiseChange={(paise) =>
@@ -367,6 +378,92 @@ export function DailyBookPage() {
                             />
                           </div>
                         </div>
+
+                        {row.accountKind === 'cash' ? (
+                          <div className="space-y-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setDenomOpenFor((prev) =>
+                                  prev === row.accountId ? null : row.accountId,
+                                )
+                              }
+                            >
+                              <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t('dailyBook.countNotesButton')}</span>
+                            </Button>
+
+                            {denomOpenFor === row.accountId
+                              ? (() => {
+                                  const counts = denomCounts[row.accountId] ?? {};
+                                  const calcPaise = INR_DENOMINATIONS.reduce(
+                                    (sum, noteVal) =>
+                                      sum + (counts[noteVal] ?? 0) * noteVal * PAISE_PER_RUPEE,
+                                    0,
+                                  );
+                                  return (
+                                    <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/50 p-3">
+                                      <p className="text-xs font-semibold text-[var(--text)]">
+                                        {t('dailyBook.cashCalculatorTitle')}
+                                      </p>
+                                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                                        {INR_DENOMINATIONS.map((denom) => (
+                                          <label
+                                            key={denom}
+                                            className="flex items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-xs"
+                                          >
+                                            <span className="font-semibold tabular-nums">
+                                              {`${CURRENCY_SYMBOL}${denom}`}
+                                            </span>
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              inputMode="numeric"
+                                              value={counts[denom] ?? ''}
+                                              onChange={(e) => {
+                                                const qty = Math.max(
+                                                  0,
+                                                  Math.floor(Number(e.target.value) || 0),
+                                                );
+                                                setDenomCounts((prev) => ({
+                                                  ...prev,
+                                                  [row.accountId]: {
+                                                    ...(prev[row.accountId] ?? {}),
+                                                    [denom]: qty,
+                                                  },
+                                                }));
+                                              }}
+                                              className="w-12 bg-transparent text-right tabular-nums focus:outline-none"
+                                              aria-label={`${CURRENCY_SYMBOL}${denom} notes`}
+                                            />
+                                          </label>
+                                        ))}
+                                      </div>
+                                      <div className="flex items-center justify-end gap-2">
+                                        <Button
+                                          size="sm"
+                                          variant="secondary"
+                                          onClick={() => {
+                                            setCountedDrafts((prev) => ({
+                                              ...prev,
+                                              [row.accountId]: calcPaise,
+                                            }));
+                                            setCalcApplySeq((s) => s + 1);
+                                            setDenomOpenFor(null);
+                                          }}
+                                        >
+                                          {t('dailyBook.applyCount', {
+                                            amount: formatPaise(calcPaise),
+                                          })}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })()
+                              : null}
+                          </div>
+                        ) : null}
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="inline-flex items-center gap-1.5 text-sm font-semibold">

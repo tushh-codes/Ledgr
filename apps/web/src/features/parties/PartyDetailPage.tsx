@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { API_ROUTES, UNDO_VOID_REASON, WEB_ROUTES } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
@@ -343,18 +344,17 @@ export function PartyDetailPage() {
             <span>{t('parties.alsoCashOut')}</span>
           </label>
           {alsoDeductCash ? (
-            <select
+            <Select
               value={effectiveAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
               aria-label={t('parties.accountOptional')}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             >
               {activeAccounts.map((a) => (
                 <option key={a.accountId} value={a.accountId}>
                   {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : null}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setCreditOpen(false)}>
@@ -385,18 +385,17 @@ export function PartyDetailPage() {
             onPaiseChange={setAmountPaise}
             autoFocus
           />
-          <select
+          <Select
             value={effectiveAccountId}
             onChange={(e) => setSelectedAccountId(e.target.value)}
             aria-label={t('parties.depositAccount')}
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
           >
             {activeAccounts.map((a) => (
               <option key={a.accountId} value={a.accountId}>
                 {a.name}
               </option>
             ))}
-          </select>
+          </Select>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               type="date"

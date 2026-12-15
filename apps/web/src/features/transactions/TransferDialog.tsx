@@ -6,6 +6,7 @@ import { AmountInput } from '@/components/shared/AmountInput';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { useAccountBalances } from '@/features/accounts/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
@@ -105,36 +106,34 @@ export function TransferDialog({ open, onOpenChange }: TransferDialogProps) {
             <label htmlFor="transfer-from" className="block text-sm font-medium">
               {t('transactions.fromAccountLabel')}
             </label>
-            <select
+            <Select
               id="transfer-from"
               value={effectiveFromId}
               onChange={(e) => setFromAccountId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
             >
               {activeAccounts.map((acc) => (
                 <option key={acc.accountId} value={acc.accountId}>
                   {acc.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="transfer-to" className="block text-sm font-medium">
               {t('transactions.toAccountLabel')}
             </label>
-            <select
+            <Select
               id="transfer-to"
               value={effectiveToId}
               onChange={(e) => setToAccountId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
             >
               {activeAccounts.map((acc) => (
                 <option key={acc.accountId} value={acc.accountId}>
                   {acc.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

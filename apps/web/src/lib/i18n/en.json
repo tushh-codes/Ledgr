@@ -49,7 +49,6 @@
     "accounts": "Accounts",
     "parties": "Parties",
     "import": "Import Excel",
-    "members": "Team",
     "audit": "Audit Log",
     "settings": "Settings"
   },
@@ -211,6 +210,13 @@
     "transferSuccessToast": "Transfer recorded.",
     "transferVoidNotice": "Voiding one side of a transfer voids both sides together.",
     "searchPlaceholder": "Search notes...",
+    "directionLabel": "Direction",
+    "clearFilters": "Reset filters",
+    "dateToday": "Today",
+    "dateYesterday": "Yesterday",
+    "calculatorHint": "Supports + and − (e.g. 500+250)",
+    "saveMoneyIn": "Save Money In",
+    "saveMoneyOut": "Save Money Out",
     "summaryIn": "Total In",
     "summaryOut": "Total Out",
     "summaryNet": "Net",
@@ -244,6 +250,9 @@
     "closingDay": "Closing...",
     "closedBadge": "Closed",
     "openBadge": "Open",
+    "countNotesButton": "Count notes",
+    "cashCalculatorTitle": "Cash denomination counter",
+    "applyCount": "Apply {{amount}}",
     "closedByMeta": "Closed at {{time}}",
     "reopenedByMeta": "Reopened at {{time}} · {{reason}}",
     "closedToast": "Day closed and locked.",
@@ -317,48 +326,16 @@
     },
     "settings": {
       "title": "Workspace Settings",
-      "subtitle": "Manage business profile, backdate rules, team members, and audit log."
-    },
-    "members": {
-      "title": "Team & Invites",
-      "subtitle": "Invite staff, admins, or accountants and control workspace roles."
+      "subtitle": "Manage business profile, backdate rules, and preferences."
     },
     "audit": {
       "title": "Audit Log",
-      "subtitle": "Immutable trail of transaction edits, voids, day-closes, and team changes."
+      "subtitle": "Immutable trail of transaction edits, voids, and day-closes."
     },
     "import": {
       "title": "Excel Import",
       "subtitle": "Map columns from your existing spreadsheets, inspect warnings, and import safely."
     }
-  },
-  "members": {
-    "inviteButton": "Invite member",
-    "inviteTitle": "Invite team member",
-    "inviteDescription": "Generate a one-time invite link for a colleague. They must sign in with this exact email.",
-    "emailLabel": "Colleague email",
-    "roleLabel": "Role",
-    "sendInvite": "Generate invite link",
-    "inviteCreated": "Invite link ready — copy and share it with your teammate.",
-    "copyLink": "Copy link",
-    "copiedToast": "Invite link copied to clipboard.",
-    "pendingInvites": "Pending invites",
-    "noInvites": "No pending invites.",
-    "expiresOn": "Expires {{date}}",
-    "revoke": "Revoke",
-    "revokedToast": "Invite revoked.",
-    "roleUpdatedToast": "Member role updated.",
-    "removeConfirmTitle": "Remove team member",
-    "removeConfirmDescription": "Are you sure you want to remove {{name}} from this workspace?",
-    "removedToast": "Member removed.",
-    "acceptTitle": "Workspace Invitation",
-    "acceptSubtitle": "Accept this invitation to join the business ledger.",
-    "acceptButton": "Accept invitation",
-    "accepting": "Joining workspace...",
-    "acceptedToast": "Welcome to the workspace!",
-    "signInToAccept": "Sign in or create an account with your invited email to accept.",
-    "missingToken": "Invite token is missing or invalid.",
-    "loadError": "Could not load team members."
   },
   "audit": {
     "entityFilter": "Entity",
@@ -400,6 +377,7 @@
     "whatsappCopied": "Party summary copied for WhatsApp.",
     "pdfStatement": "Statement PDF",
     "backToList": "All parties",
+    "filterLabel": "Party",
     "partyLabel": "Party (optional)",
     "noParty": "None",
     "emptyTitle": "No parties added yet",

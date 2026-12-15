@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AUDIT_PAGE_SIZE, QUERY_KEYS, UI_LIMITS } from '@/config/constants';
 import { useWorkspace } from '@/features/workspace/workspace-context';
@@ -85,12 +86,11 @@ export function AuditLogPage() {
     <div className="space-y-5">
       <PageHeader title={t('pages.audit.title')} subtitle={t('pages.audit.subtitle')} />
 
-      <div className="flex flex-wrap gap-3">
-        <select
+      <div className="grid max-w-md grid-cols-1 gap-3 sm:grid-cols-2">
+        <Select
           aria-label={t('audit.entityFilter')}
           value={entityFilter}
           onChange={(e) => setEntityFilter(e.target.value)}
-          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
         >
           <option value="">{`${t('audit.entityFilter')}: ${t('common.all')}`}</option>
           <option value="transactions">transactions</option>
@@ -99,15 +99,12 @@ export function AuditLogPage() {
           <option value="categories">categories</option>
           <option value="parties">parties</option>
           <option value="party_entries">party_entries</option>
-          <option value="workspace_members">workspace_members</option>
-          <option value="workspace_invites">workspace_invites</option>
-        </select>
+        </Select>
 
-        <select
+        <Select
           aria-label={t('audit.actionFilter')}
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
         >
           <option value="">{`${t('audit.actionFilter')}: ${t('common.all')}`}</option>
           <option value="insert">insert</option>
@@ -116,7 +113,7 @@ export function AuditLogPage() {
           <option value="close">close</option>
           <option value="reopen">reopen</option>
           <option value="delete">delete</option>
-        </select>
+        </Select>
       </div>
 
       {auditQuery.isLoading ? (

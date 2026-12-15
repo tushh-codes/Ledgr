@@ -9,7 +9,6 @@ import {
   DEFAULT_FY_START_MONTH,
   DEFAULT_LOCALE,
   EXPORT_FORMATS,
-  INVITABLE_ROLES,
   MAX_DECIMAL_PLACES,
   MAX_PAISE_AMOUNT,
   MAX_STAFF_BACKDATE_DAYS,
@@ -34,7 +33,6 @@ export {
   DEFAULT_FY_START_MONTH,
   DEFAULT_LOCALE,
   EXPORT_FORMATS,
-  INVITABLE_ROLES,
   MAX_DECIMAL_PLACES,
   MAX_PAISE_AMOUNT,
   MAX_STAFF_BACKDATE_DAYS,
@@ -69,8 +67,6 @@ export const QUERY_KEYS = {
     ['dashboard-income-kinds', workspaceId, from, to] as const,
   DASHBOARD_PREFIX: (workspaceId: string) => ['dashboard', workspaceId] as const,
   RECENT_TXNS: (workspaceId: string) => ['recent-txns', workspaceId] as const,
-  MEMBERS: (workspaceId: string) => ['members', workspaceId] as const,
-  INVITES: (workspaceId: string) => ['invites', workspaceId] as const,
   AUDIT_LOG: (workspaceId: string, filterKey: string) => ['audit', workspaceId, filterKey] as const,
   PARTIES: (workspaceId: string) => ['parties', workspaceId] as const,
   PARTY_ENTRIES: (workspaceId: string, partyId: string) =>
@@ -117,3 +113,5 @@ export const CHART_PALETTE = [
 export const DEFAULT_API_URL = 'http://localhost:4000';
 
 export const CURRENCY_SYMBOL = '₹';
+
+export const INR_DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1] as const;

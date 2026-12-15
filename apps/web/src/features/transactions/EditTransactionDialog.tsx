@@ -7,6 +7,7 @@ import { AmountInput } from '@/components/shared/AmountInput';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { useAccountBalances } from '@/features/accounts/api';
 import { filterCategoriesByKind, useCategories } from '@/features/categories/api';
 import { usePartyBalances } from '@/features/parties/api';
@@ -141,29 +142,27 @@ function EditTransactionForm({
           <label htmlFor="edit-account" className="block text-sm font-medium">
             {t('transactions.accountLabel')}
           </label>
-          <select
+          <Select
             id="edit-account"
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
           >
             {(accountsQuery.data ?? []).map((acc) => (
               <option key={acc.accountId} value={acc.accountId}>
                 {acc.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="edit-category" className="block text-sm font-medium">
             {t('transactions.categoryLabel')}
           </label>
-          <select
+          <Select
             id="edit-category"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
           >
             <option value="">{t('transactions.uncategorized')}</option>
             {availableCategories.map((cat) => (
@@ -171,7 +170,7 @@ function EditTransactionForm({
                 {cat.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -179,12 +178,7 @@ function EditTransactionForm({
         <label htmlFor="edit-party" className="block text-sm font-medium">
           {t('parties.partyLabel')}
         </label>
-        <select
-          id="edit-party"
-          value={partyId}
-          onChange={(e) => setPartyId(e.target.value)}
-          className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
-        >
+        <Select id="edit-party" value={partyId} onChange={(e) => setPartyId(e.target.value)}>
           <option value="">{t('parties.noParty')}</option>
           {(partiesQuery.data ?? [])
             .filter((p) => p.isActive || p.partyId === partyId)
@@ -193,7 +187,7 @@ function EditTransactionForm({
                 {party.name}
               </option>
             ))}
-        </select>
+        </Select>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

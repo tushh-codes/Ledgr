@@ -4,8 +4,12 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import {
+  buildDayBookPdfBuffer,
+  buildPartyStatementPdfBuffer,
   buildTransactionsPdfBuffer,
   buildTransactionsWorkbookBuffer,
+  type DayBookExportDataset,
+  type PartyStatementDataset,
   type TransactionsExportDataset,
 } from '../src/modules/exports/exports.service.js';
 
@@ -198,5 +202,54 @@ describe('Exports API & builders', () => {
 
     const pdf = await buildTransactionsPdfBuffer(dataset);
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+
+    const dayBookDataset: DayBookExportDataset = {
+      workspaceName: 'Demo Shop',
+      date: '2026-12-15',
+      accounts: [
+        {
+          accountName: 'Cash',
+          accountKind: 'cash',
+          openingPaise: 100_000,
+          inPaise: 50_000,
+          outPaise: 10_000,
+          expectedClosingPaise: 140_000,
+          countedPaise: 140_000,
+          differencePaise: 0,
+          isClosed: true,
+        },
+      ],
+      entries: dataset.items,
+    };
+    const dayBookPdf = await buildDayBookPdfBuffer(dayBookDataset);
+    expect(dayBookPdf.subarray(0, 5).toString()).toBe('%PDF-');
+
+    const partyDataset: PartyStatementDataset = {
+      workspaceName: 'Demo Shop',
+      partyName: 'Sharma Hardware',
+      partyPhone: '9876543210',
+      partyKind: 'customer',
+      creditGivenPaise: 50_000,
+      paymentReceivedPaise: 20_000,
+      outstandingPaise: 30_000,
+      entries: [
+        {
+          entryDate: '2026-12-15',
+          kind: 'Credit Given',
+          note: 'Cement bags',
+          amountPaise: 50_000,
+          runningOutstandingPaise: 50_000,
+        },
+        {
+          entryDate: '2026-12-15',
+          kind: 'Payment Received',
+          note: 'Part payment',
+          amountPaise: 20_000,
+          runningOutstandingPaise: 30_000,
+        },
+      ],
+    };
+    const partyPdf = await buildPartyStatementPdfBuffer(partyDataset);
+    expect(partyPdf.subarray(0, 5).toString()).toBe('%PDF-');
   });
 });

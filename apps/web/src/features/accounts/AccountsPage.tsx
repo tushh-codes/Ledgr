@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UI_LIMITS } from '@/config/constants';
 import { useAuth } from '@/features/auth/auth-context';
@@ -411,18 +412,17 @@ export function AccountsPage() {
             <label htmlFor="account-kind" className="block text-sm font-medium">
               {t('accounts.kindLabel')}
             </label>
-            <select
+            <Select
               id="account-kind"
               value={kindInput}
               onChange={(e) => setKindInput(e.target.value as AccountKind)}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
             >
               {ACCOUNT_KINDS.map((kind) => (
                 <option key={kind} value={kind}>
                   {t(`accounts.kinds.${kind}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {editing && editing.txnCount > 0 ? (

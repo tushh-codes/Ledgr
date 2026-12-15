@@ -7,6 +7,7 @@ import { AmountInput } from '@/components/shared/AmountInput';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { UI_LIMITS, UNDO_VOID_REASON } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
 import { useAuth } from '@/features/auth/auth-context';
@@ -14,7 +15,7 @@ import { filterCategoriesByKind, useCategories } from '@/features/categories/api
 import { usePartyBalances } from '@/features/parties/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
-import { getTodayKolkata } from '@/lib/date';
+import { getTodayKolkata, shiftIsoDate } from '@/lib/date';
 import { createQueuedOfflineTransaction, enqueueOfflineTransaction } from '@/lib/offline-queue';
 import { cn } from '@/lib/utils';
 import { readLastAccountId, useCreateTransaction, useVoidTransaction } from './api';
@@ -41,8 +42,10 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
   const activeAccounts = (accountsQuery.data ?? []).filter((acc) => acc.isActive);
   const activeParties = (partiesQuery.data ?? []).filter((p) => p.isActive);
   const today = getTodayKolkata();
+  const yesterday = shiftIsoDate(today, -1);
   const isStaff = role === 'staff';
   const staffMinDate = getStaffMinDate(workspaceDetails?.staff_backdate_days ?? 0);
+  const canPickYesterday = !isStaff || yesterday >= staffMinDate;
 
   const [resetSeq, setResetSeq] = useState(0);
   const [amountPaise, setAmountPaise] = useState<number | null>(null);
@@ -164,6 +167,7 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
           key={resetSeq}
           label={t('transactions.amountLabel')}
           placeholder={t('transactions.amountPlaceholder')}
+          hint={t('transactions.calculatorHint')}
           valuePaise={amountPaise}
           onPaiseChange={setAmountPaise}
           autoFocus
@@ -213,29 +217,27 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
             <label htmlFor="quick-account" className="block text-sm font-medium">
               {t('transactions.accountLabel')}
             </label>
-            <select
+            <Select
               id="quick-account"
               value={effectiveAccountId}
               onChange={(e) => setAccountId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
             >
               {activeAccounts.map((acc) => (
                 <option key={acc.accountId} value={acc.accountId}>
                   {acc.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="quick-category" className="block text-sm font-medium">
               {t('transactions.categoryLabel')}
             </label>
-            <select
+            <Select
               id="quick-category"
               value={effectiveCategoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
             >
               <option value="">{t('transactions.uncategorized')}</option>
               {availableCategories.map((cat) => (
@@ -243,46 +245,59 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
                   {cat.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="quick-party" className="block text-sm font-medium">
-            {t('parties.partyLabel')}
-          </label>
-          <select
-            id="quick-party"
-            value={partyId}
-            onChange={(e) => setPartyId(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
-          >
-            <option value="">{t('parties.noParty')}</option>
-            {activeParties.map((party) => (
-              <option key={party.partyId} value={party.partyId}>
-                {party.name}
-              </option>
-            ))}
-          </select>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="quick-note" className="block text-sm font-medium">
-              {t('transactions.noteLabel')}
+            <label htmlFor="quick-party" className="block text-sm font-medium">
+              {t('parties.partyLabel')}
             </label>
-            <Input
-              id="quick-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t('transactions.notePlaceholder')}
-            />
+            <Select id="quick-party" value={partyId} onChange={(e) => setPartyId(e.target.value)}>
+              <option value="">{t('parties.noParty')}</option>
+              {activeParties.map((party) => (
+                <option key={party.partyId} value={party.partyId}>
+                  {party.name}
+                </option>
+              ))}
+            </Select>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="quick-date" className="block text-sm font-medium">
-              {t('transactions.dateLabel')}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="quick-date" className="block text-sm font-medium">
+                {t('transactions.dateLabel')}
+              </label>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setTxnDate(today)}
+                  className={cn(
+                    'rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors',
+                    txnDate === today
+                      ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text)]',
+                  )}
+                >
+                  {t('transactions.dateToday')}
+                </button>
+                {canPickYesterday ? (
+                  <button
+                    type="button"
+                    onClick={() => setTxnDate(yesterday)}
+                    className={cn(
+                      'rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors',
+                      txnDate === yesterday
+                        ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text)]',
+                    )}
+                  >
+                    {t('transactions.dateYesterday')}
+                  </button>
+                ) : null}
+              </div>
+            </div>
             <Input
               id="quick-date"
               type="date"
@@ -292,6 +307,18 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
               onChange={(e) => setTxnDate(e.target.value)}
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="quick-note" className="block text-sm font-medium">
+            {t('transactions.noteLabel')}
+          </label>
+          <Input
+            id="quick-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('transactions.notePlaceholder')}
+          />
         </div>
 
         {isStaff ? (
@@ -315,8 +342,20 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? t('common.saving') : t('transactions.saveEntry')}
+            <Button
+              type="submit"
+              disabled={createMutation.isPending}
+              className={cn(
+                direction === 'in'
+                  ? 'bg-[var(--in)] text-white hover:opacity-90'
+                  : 'bg-[var(--out)] text-white hover:opacity-90',
+              )}
+            >
+              {createMutation.isPending
+                ? t('common.saving')
+                : direction === 'in'
+                  ? t('transactions.saveMoneyIn')
+                  : t('transactions.saveMoneyOut')}
             </Button>
           </div>
         </div>
