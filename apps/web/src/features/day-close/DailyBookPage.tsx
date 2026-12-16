@@ -39,6 +39,8 @@ import { formatPaise } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import {
   computeCountedDifference,
+  extractDayCloseErrorMessage,
+  getDefaultCountedPaise,
   useCloseDay,
   useDailyBook,
   useDaysNeedingAttention,
@@ -75,8 +77,16 @@ export function DailyBookPage() {
   const closedAccounts = accountRows.filter((row) => row.closing?.is_closed);
 
   async function handleCloseDay(row: DailyBookAccountSummary) {
-    const countedPaise = countedDrafts[row.accountId] ?? row.expectedClosingPaise;
-    const note = noteDrafts[row.accountId] ?? '';
+    const key = `${row.accountId}:${selectedDate}`;
+    const draftCounted = countedDrafts[key];
+    const countedPaise =
+      draftCounted === undefined ? getDefaultCountedPaise(row.expectedClosingPaise) : draftCounted;
+    if (countedPaise === null) {
+      toast.error(t('dailyBook.validation.countedRequired'));
+      return;
+    }
+
+    const note = noteDrafts[key] ?? '';
 
     const parsed = CloseDaySchema.safeParse({
       accountId: row.accountId,
@@ -86,15 +96,16 @@ export function DailyBookPage() {
     });
 
     if (!parsed.success) {
-      toast.error(t('dailyBook.saveError'));
+      const msg = parsed.error.issues[0]?.message;
+      toast.error(msg ? (msg.startsWith('dailyBook.') ? t(msg) : msg) : t('dailyBook.saveError'));
       return;
     }
 
     try {
       await closeMutation.mutateAsync(parsed.data);
       toast.success(t('dailyBook.closedToast'));
-    } catch {
-      toast.error(t('dailyBook.saveError'));
+    } catch (error) {
+      toast.error(extractDayCloseErrorMessage(error, t('dailyBook.saveError')));
     }
   }
 
@@ -119,8 +130,8 @@ export function DailyBookPage() {
       toast.success(t('dailyBook.reopenToast'));
       setReopenReason('');
       setReopeningRow(null);
-    } catch {
-      setReopenError(t('dailyBook.saveError'));
+    } catch (error) {
+      setReopenError(extractDayCloseErrorMessage(error, t('dailyBook.saveError')));
     }
   }
 
@@ -242,9 +253,13 @@ export function DailyBookPage() {
           ) : (
             accountRows.map((row) => {
               const isClosed = Boolean(row.closing?.is_closed);
+              const draftKey = `${row.accountId}:${selectedDate}`;
+              const draftCounted = countedDrafts[draftKey];
               const countedValue = isClosed
                 ? (row.closing?.counted_paise ?? 0)
-                : (countedDrafts[row.accountId] ?? row.expectedClosingPaise);
+                : draftCounted === undefined
+                  ? getDefaultCountedPaise(row.expectedClosingPaise)
+                  : draftCounted;
               const difference = isClosed
                 ? (row.closing?.difference_paise ?? 0)
                 : computeCountedDifference(countedValue, row.expectedClosingPaise);
@@ -345,6 +360,20 @@ export function DailyBookPage() {
                       </div>
                     ) : canCloseDay ? (
                       <div className="space-y-3 rounded-xl border border-[var(--border)] p-3.5">
+                        {row.expectedClosingPaise < 0 ? (
+                          <div className="flex items-start gap-2 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning)]">
+                            <AlertTriangle
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {t('dailyBook.negativeExpectedNotice', {
+                                expected: formatPaise(row.expectedClosingPaise),
+                              })}
+                            </span>
+                          </div>
+                        ) : null}
+
                         <div className="grid gap-3 sm:grid-cols-2">
                           <AmountInput
                             key={`${row.accountId}-${selectedDate}-${calcApplySeq}`}
@@ -353,7 +382,7 @@ export function DailyBookPage() {
                             onPaiseChange={(paise) =>
                               setCountedDrafts((prev) => ({
                                 ...prev,
-                                [row.accountId]: paise,
+                                [draftKey]: paise,
                               }))
                             }
                           />
@@ -367,11 +396,11 @@ export function DailyBookPage() {
                             </label>
                             <Input
                               id={`close-note-${row.accountId}`}
-                              value={noteDrafts[row.accountId] ?? ''}
+                              value={noteDrafts[draftKey] ?? ''}
                               onChange={(e) =>
                                 setNoteDrafts((prev) => ({
                                   ...prev,
-                                  [row.accountId]: e.target.value,
+                                  [draftKey]: e.target.value,
                                 }))
                               }
                               placeholder={t('transactions.notePlaceholder')}
@@ -447,7 +476,7 @@ export function DailyBookPage() {
                                           onClick={() => {
                                             setCountedDrafts((prev) => ({
                                               ...prev,
-                                              [row.accountId]: calcPaise,
+                                              [draftKey]: calcPaise,
                                             }));
                                             setCalcApplySeq((s) => s + 1);
                                             setDenomOpenFor(null);

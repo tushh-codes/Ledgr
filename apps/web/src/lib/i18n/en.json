@@ -272,7 +272,9 @@
     "saveError": "Could not update day closing status.",
     "emptyDayTitle": "No entries for this date",
     "emptyDayDescription": "Opening balances carry forward automatically from the previous day.",
+    "negativeExpectedNotice": "Expected closing is negative ({{expected}}). Physical count defaults to ₹0.00; check opening balance or add a receipt/transfer if needed.",
     "validation": {
+      "countedRequired": "Enter the counted physical balance (use 0 if empty).",
       "reopenReasonRequired": "Please enter a reason for reopening this day."
     }
   },

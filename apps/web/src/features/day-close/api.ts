@@ -97,6 +97,23 @@ export function computeCountedDifference(
   return (countedPaise ?? 0) - expectedPaise;
 }
 
+export function getDefaultCountedPaise(expectedClosingPaise: number): number {
+  return Math.max(0, expectedClosingPaise);
+}
+
+export function extractDayCloseErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    const raw = (error as { message?: unknown }).message;
+    if (typeof raw === 'string' && raw.trim()) {
+      return raw;
+    }
+  }
+  return fallback;
+}
+
 export function useDailyBook(
   workspaceId: string | undefined,
   targetDate: string,
@@ -132,7 +149,7 @@ export function useDailyBook(
         supabase
           .from('transactions')
           .select(
-            'id, workspace_id, account_id, txn_date, direction, amount_paise, category_id, note, transfer_group_id, status, void_reason, created_at, accounts(name, kind), categories(name)',
+            'id, workspace_id, account_id, txn_date, direction, amount_paise, category_id, party_id, note, transfer_group_id, status, void_reason, created_at, accounts(name, kind), categories(name), parties(name)',
           )
           .eq('workspace_id', workspaceId)
           .eq('txn_date', targetDate)

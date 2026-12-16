@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountBalanceItem } from '@/features/accounts/api';
-import { buildDailyBookAccountRows, computeCountedDifference } from './api';
+import {
+  buildDailyBookAccountRows,
+  computeCountedDifference,
+  extractDayCloseErrorMessage,
+  getDefaultCountedPaise,
+} from './api';
 
 const accounts: AccountBalanceItem[] = [
   {
@@ -46,5 +51,18 @@ describe('day-close helpers', () => {
     expect(computeCountedDifference(12_500, 13_000)).toBe(-500);
     expect(computeCountedDifference(13_000, 13_000)).toBe(0);
     expect(computeCountedDifference(13_200, 13_000)).toBe(200);
+    expect(computeCountedDifference(0, -25_000)).toBe(25_000);
+  });
+
+  it('clamps negative expected balances to 0 for physical counted defaults and extracts errors', () => {
+    expect(getDefaultCountedPaise(-25_000)).toBe(0);
+    expect(getDefaultCountedPaise(110_000)).toBe(110_000);
+    expect(extractDayCloseErrorMessage(new Error('This day is already closed.'), 'fallback')).toBe(
+      'This day is already closed.',
+    );
+    expect(
+      extractDayCloseErrorMessage({ message: 'Counted amount cannot be negative.' }, 'fallback'),
+    ).toBe('Counted amount cannot be negative.');
+    expect(extractDayCloseErrorMessage(null, 'fallback')).toBe('fallback');
   });
 });
