@@ -7,29 +7,37 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { MIN_PASSWORD_LENGTH, WEB_ROUTES } from '@/config/constants';
+import { getAuthRedirectUrl } from '@/lib/env';
 import { getSupabaseClient } from '@/lib/supabase';
 import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
 import { TextField } from './TextField';
-import { mapAuthErrorKey } from './auth-errors';
+import { extractAuthCallbackError, mapAuthErrorKey } from './auth-errors';
 
 interface LocationState {
   from?: string;
-}
-
-function readCallbackError(search: string, hash: string): string | null {
-  const searchParams = new URLSearchParams(search);
-  const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
-  return searchParams.get('error_description') ?? hashParams.get('error_description') ?? null;
 }
 
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const [formError, setFormError] = useState<string | null>(() =>
-    readCallbackError(location.search, location.hash),
-  );
+  const [formError, setFormError] = useState<string | null>(() => {
+    const callbackError = extractAuthCallbackError(location.search, location.hash);
+    if (!callbackError) {
+      return null;
+    }
+    const mappedKey = mapAuthErrorKey({
+      code: callbackError.code,
+      message: callbackError.description,
+    });
+    if (mappedKey !== 'auth.errors.generic') {
+      return t(mappedKey, { min: MIN_PASSWORD_LENGTH });
+    }
+    return callbackError.description ?? t('auth.errors.generic');
+  });
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
 
   const {
     register,
@@ -42,6 +50,7 @@ export function LoginPage() {
 
   async function onSubmit(values: LoginInput) {
     setFormError(null);
+    setUnconfirmedEmail(null);
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.signInWithPassword({
       email: values.email,
@@ -49,13 +58,44 @@ export function LoginPage() {
     });
 
     if (error) {
-      setFormError(t(mapAuthErrorKey(error), { min: MIN_PASSWORD_LENGTH }));
+      const errorKey = mapAuthErrorKey(error);
+      if (errorKey === 'auth.errors.emailNotConfirmed') {
+        setUnconfirmedEmail(values.email);
+      }
+      setFormError(t(errorKey, { min: MIN_PASSWORD_LENGTH }));
       return;
     }
 
     toast.success(t('auth.welcomeBackToast'));
     const redirectTo = (location.state as LocationState | null)?.from ?? WEB_ROUTES.APP;
     navigate(redirectTo, { replace: true });
+  }
+
+  async function handleResendConfirmation() {
+    if (!unconfirmedEmail || isResending) {
+      return;
+    }
+
+    setIsResending(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: unconfirmedEmail,
+        options: {
+          emailRedirectTo: getAuthRedirectUrl(WEB_ROUTES.APP),
+        },
+      });
+
+      if (error) {
+        setFormError(t(mapAuthErrorKey(error), { min: MIN_PASSWORD_LENGTH }));
+        return;
+      }
+
+      toast.success(t('auth.confirmationResentToast'));
+    } finally {
+      setIsResending(false);
+    }
   }
 
   return (
@@ -80,7 +120,17 @@ export function LoginPage() {
             role="alert"
             className="rounded-xl border border-[var(--out)]/30 bg-[var(--out-bg)] px-3.5 py-2.5 text-sm font-medium text-[var(--out)]"
           >
-            {formError}
+            <p>{formError}</p>
+            {unconfirmedEmail ? (
+              <button
+                type="button"
+                disabled={isResending}
+                onClick={() => void handleResendConfirmation()}
+                className="mt-1.5 text-xs font-semibold underline disabled:opacity-60"
+              >
+                {isResending ? t('auth.resendingConfirmation') : t('auth.resendConfirmationButton')}
+              </button>
+            ) : null}
           </div>
         ) : null}
 

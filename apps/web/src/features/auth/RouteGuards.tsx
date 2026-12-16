@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WEB_ROUTES } from '@/config/constants';
 import { useAuth } from './auth-context';
+import { extractAuthCallbackError } from './auth-errors';
 
 function AuthLoadingScreen() {
   return (
@@ -29,6 +30,20 @@ export function ProtectedRoute() {
   }
 
   if (!user) {
+    const callbackError = extractAuthCallbackError(location.search, location.hash);
+    if (callbackError) {
+      return (
+        <Navigate
+          to={{
+            pathname: WEB_ROUTES.LOGIN,
+            search: location.search,
+            hash: location.hash,
+          }}
+          replace
+        />
+      );
+    }
+
     return (
       <Navigate
         to={WEB_ROUTES.LOGIN}

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { WEB_ROUTES } from '@/config/constants';
 import { AccountsPage } from '@/features/accounts/AccountsPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
@@ -18,10 +18,20 @@ import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 import { WorkspaceProvider } from '@/features/workspace/WorkspaceProvider';
 import { AppLayout } from './layout';
 
+function RootRedirect() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={{ pathname: WEB_ROUTES.APP, search: location.search, hash: location.hash }}
+      replace
+    />
+  );
+}
+
 export function AppRouter() {
   return (
     <Routes>
-      <Route path={WEB_ROUTES.ROOT} element={<Navigate to={WEB_ROUTES.APP} replace />} />
+      <Route path={WEB_ROUTES.ROOT} element={<RootRedirect />} />
 
       <Route element={<PublicOnlyRoute />}>
         <Route path={WEB_ROUTES.LOGIN} element={<LoginPage />} />
