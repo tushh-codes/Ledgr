@@ -35,10 +35,7 @@ services:
       - key: VITE_SUPABASE_ANON_KEY
         value: sb_publishable_bGd7qebbsKfNGK0GP8q9aw_zqnf-DF2
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: ledgr-api
-          property: url
+        sync: false # Set to your ledgr-api public URL (e.g. https://ledgr-api.onrender.com) and rebuild if changed
     routes:
       - type: rewrite
         source: /*
