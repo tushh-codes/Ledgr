@@ -24,10 +24,12 @@ export type CreateWorkspaceInput = z.infer<typeof CreateWorkspaceSchema>;
 
 export const UpdateWorkspaceSettingsSchema = z.object({
   name: ShortNameSchema,
+  fyStartMonth: z.coerce.number().int().min(1).max(12).optional(),
   staffBackdateDays: z.coerce
     .number()
     .int('workspace.validation.backdateInteger')
     .min(0, 'workspace.validation.backdateRange')
-    .max(MAX_STAFF_BACKDATE_DAYS, 'workspace.validation.backdateRange'),
+    .max(MAX_STAFF_BACKDATE_DAYS, 'workspace.validation.backdateRange')
+    .optional(),
 });
 export type UpdateWorkspaceSettingsInput = z.infer<typeof UpdateWorkspaceSettingsSchema>;

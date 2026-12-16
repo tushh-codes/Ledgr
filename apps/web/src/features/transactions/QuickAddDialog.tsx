@@ -115,7 +115,7 @@ export function QuickAddDialog({ open, onOpenChange }: QuickAddDialogProps) {
       const selectedAccountName = activeAccounts.find(
         (acc) => acc.accountId === payload.accountId,
       )?.name;
-      handleMutationError(
+      await handleMutationError(
         error,
         [
           {

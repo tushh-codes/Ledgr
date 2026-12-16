@@ -13,7 +13,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useAccountBalances } from '@/features/accounts/api';
-import { filterCategoriesByKind, useCategories } from '@/features/categories/api';
+import { useCategories } from '@/features/categories/api';
 import { useClosedDayReopenPrompt } from '@/features/day-close/useClosedDayReopenPrompt';
 import { usePartyBalances } from '@/features/parties/api';
 import { useWorkspace } from '@/features/workspace/workspace-context';
@@ -56,10 +56,9 @@ function EditTransactionForm({
     onError: setFormError,
   });
 
-  const availableCategories = filterCategoriesByKind(
-    categoriesQuery.data ?? [],
-    direction === 'in' ? 'income' : 'expense',
-    false,
+  const expectedCategoryKind = direction === 'in' ? 'income' : 'expense';
+  const availableCategories = (categoriesQuery.data ?? []).filter(
+    (c) => c.kind === expectedCategoryKind && (c.is_active || c.id === categoryId),
   );
 
   async function submitUpdate(payload: UpdateTransactionInput) {
@@ -71,7 +70,7 @@ function EditTransactionForm({
       const targetAccountName = (accountsQuery.data ?? []).find(
         (acc) => acc.accountId === payload.accountId,
       )?.name;
-      handleMutationError(
+      await handleMutationError(
         error,
         [
           {
@@ -110,7 +109,8 @@ function EditTransactionForm({
     });
 
     if (!parsed.success) {
-      setFormError(t('transactions.saveError'));
+      const msg = parsed.error.issues[0]?.message ?? t('transactions.saveError');
+      setFormError(msg.startsWith('transactions.') ? t(msg) : msg);
       return;
     }
 
@@ -140,6 +140,7 @@ function EditTransactionForm({
 
           <AmountInput
             label={t('transactions.amountLabel')}
+            hint={t('transactions.calculatorHint')}
             valuePaise={amountPaise}
             onPaiseChange={setAmountPaise}
           />

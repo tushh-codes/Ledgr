@@ -75,6 +75,16 @@ export function DailyBookPage() {
   const accountRows = dailyQuery.data?.accountRows ?? [];
   const entries = dailyQuery.data?.entries ?? [];
   const closedAccounts = accountRows.filter((row) => row.closing?.is_closed);
+  const today = getTodayKolkata();
+  const totals = accountRows.reduce(
+    (acc, row) => ({
+      openingPaise: acc.openingPaise + row.openingPaise,
+      inPaise: acc.inPaise + row.inPaise,
+      outPaise: acc.outPaise + row.outPaise,
+      expectedPaise: acc.expectedPaise + row.expectedClosingPaise,
+    }),
+    { openingPaise: 0, inPaise: 0, outPaise: 0, expectedPaise: 0 },
+  );
 
   async function handleCloseDay(row: DailyBookAccountSummary) {
     const key = `${row.accountId}:${selectedDate}`;
@@ -188,6 +198,11 @@ export function DailyBookPage() {
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
+              {selectedDate !== today ? (
+                <Button variant="ghost" size="sm" onClick={() => setSelectedDate(today)}>
+                  {t('datePresets.today')}
+                </Button>
+              ) : null}
             </div>
 
             {canExportReports ? (
@@ -228,6 +243,43 @@ export function DailyBookPage() {
             })}
           </span>
         </div>
+      ) : null}
+
+      {accountRows.length > 0 ? (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.totalOpening')}</p>
+                <MoneyText paise={totals.openingPaise} className="mt-0.5 text-base font-bold" />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.netDayFlow')}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold tabular-nums">
+                  <span className="text-[var(--in)]">+{formatPaise(totals.inPaise)}</span>
+                  <span className="text-[var(--out)]">-{formatPaise(totals.outPaise)}</span>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.totalExpected')}</p>
+                <MoneyText paise={totals.expectedPaise} className="mt-0.5 text-base font-bold" />
+              </div>
+              <div className="flex items-center sm:justify-end">
+                <Badge variant={closedAccounts.length === accountRows.length ? 'in' : 'accent'}>
+                  {t('dailyBook.accountsClosedCount', {
+                    closed: closedAccounts.length,
+                    total: accountRows.length,
+                  })}
+                </Badge>
+              </div>
+            </div>
+            {closedAccounts.length < accountRows.length ? (
+              <p className="border-t border-[var(--border)] pt-2.5 text-xs text-[var(--text-muted)]">
+                {t('dailyBook.dayHelperTip')}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -375,17 +427,41 @@ export function DailyBookPage() {
                         ) : null}
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                          <AmountInput
-                            key={`${row.accountId}-${selectedDate}-${calcApplySeq}`}
-                            label={t('dailyBook.countedLabel')}
-                            valuePaise={countedValue}
-                            onPaiseChange={(paise) =>
-                              setCountedDrafts((prev) => ({
-                                ...prev,
-                                [draftKey]: paise,
-                              }))
-                            }
-                          />
+                          <div className="space-y-1.5">
+                            <AmountInput
+                              key={`${row.accountId}-${selectedDate}-${calcApplySeq}`}
+                              label={
+                                row.accountKind === 'cash'
+                                  ? t('dailyBook.countedCashLabel')
+                                  : t('dailyBook.countedDigitalLabel')
+                              }
+                              valuePaise={countedValue}
+                              onPaiseChange={(paise) =>
+                                setCountedDrafts((prev) => ({
+                                  ...prev,
+                                  [draftKey]: paise,
+                                }))
+                              }
+                            />
+                            {row.accountKind !== 'cash' ? (
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                                <span>{t('dailyBook.digitalBalanceHint')}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCountedDrafts((prev) => ({
+                                      ...prev,
+                                      [draftKey]: getDefaultCountedPaise(row.expectedClosingPaise),
+                                    }));
+                                    setCalcApplySeq((s) => s + 1);
+                                  }}
+                                  className="font-medium text-[var(--accent)] hover:underline"
+                                >
+                                  {t('dailyBook.useExpectedButton')}
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
 
                           <div className="space-y-1.5">
                             <label
@@ -595,6 +671,7 @@ export function DailyBookPage() {
           <Card>
             <CardHeader>
               <CardTitle>{t('dailyBook.attentionTitle')}</CardTitle>
+              <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.attentionSubtitle')}</p>
             </CardHeader>
             <CardContent className="space-y-2">
               {attentionQuery.isLoading ? (

@@ -148,6 +148,46 @@ export const CLOSED_DAY_ERROR_PATTERNS = [
 
 export const AUTO_REOPEN_DAY_REASON = 'Reopened automatically while saving ledger entry';
 
+export const AUDIT_ENTITY_TYPES = [
+  'transactions',
+  'daily_closings',
+  'accounts',
+  'categories',
+  'parties',
+  'party_entries',
+] as const;
+
+export const AUDIT_ACTIONS = ['insert', 'update', 'void', 'close', 'reopen', 'delete'] as const;
+
+export const AUDIT_HIDDEN_FIELDS = [
+  'id',
+  'workspace_id',
+  'created_by',
+  'updated_by',
+  'created_at',
+  'updated_at',
+  'transfer_group_id',
+  'closed_by',
+  'reopened_by',
+  'voided_by',
+  'import_batch_id',
+] as const;
+
+export const MONTH_OPTIONS = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' },
+  { value: 3, label: 'March' },
+  { value: 4, label: 'April (India Standard FY)' },
+  { value: 5, label: 'May' },
+  { value: 6, label: 'June' },
+  { value: 7, label: 'July' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'October' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' },
+] as const;
+
 export const AUTH_SESSION_CONSTANTS = {
   UNAUTHORIZED_DEDUP_WINDOW_MS: 2_000,
 } as const;

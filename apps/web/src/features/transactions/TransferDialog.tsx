@@ -70,7 +70,7 @@ export function TransferDialog({ open, onOpenChange }: TransferDialogProps) {
       const toAccountName = activeAccounts.find(
         (acc) => acc.accountId === payload.toAccountId,
       )?.name;
-      handleMutationError(
+      await handleMutationError(
         error,
         [
           {

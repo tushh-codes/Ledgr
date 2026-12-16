@@ -1,29 +1,69 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UpdateWorkspaceSettingsSchema, type UpdateWorkspaceSettingsInput } from '@ledgr/shared';
-import { useQueryClient } from '@tanstack/react-query';
-import { Lock } from 'lucide-react';
-import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, FileSpreadsheet, History, Lock, Moon, Sun, Wallet } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useTheme } from '@/app/theme-context';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MAX_STAFF_BACKDATE_DAYS, QUERY_KEYS } from '@/config/constants';
+import {
+  DEFAULT_FY_START_MONTH,
+  MONTH_OPTIONS,
+  QUERY_KEYS,
+  STORAGE_KEYS,
+  WEB_ROUTES,
+} from '@/config/constants';
+import { useAccountBalances } from '@/features/accounts/api';
 import { TextField } from '@/features/auth/TextField';
 import { useAuth } from '@/features/auth/auth-context';
+import { readLastAccountId, writeLastAccountId } from '@/features/transactions/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { getSupabaseClient } from '@/lib/supabase';
+import { cn } from '@/lib/utils';
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
   const { activeWorkspace, workspaceDetails, isLoading } = useWorkspace();
   const { canManageWorkspaceSettings } = usePermissions();
+  const workspaceId = activeWorkspace?.workspaceId;
+
+  const accountsQuery = useAccountBalances(workspaceId);
+  const activeAccounts = (accountsQuery.data ?? []).filter((acc) => acc.isActive);
+
+  const profileQuery = useQuery({
+    queryKey: ['profile', user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const [fullNameDraft, setFullNameDraft] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [defaultAccountId, setDefaultAccountId] = useState<string>(() => readLastAccountId() ?? '');
+
+  const fullName = fullNameDraft ?? profileQuery.data?.full_name ?? '';
 
   const {
     register,
@@ -34,7 +74,7 @@ export function SettingsPage() {
     resolver: zodResolver(UpdateWorkspaceSettingsSchema),
     defaultValues: {
       name: workspaceDetails?.name ?? '',
-      staffBackdateDays: workspaceDetails?.staff_backdate_days ?? 0,
+      fyStartMonth: workspaceDetails?.fy_start_month ?? DEFAULT_FY_START_MONTH,
     },
   });
 
@@ -42,12 +82,12 @@ export function SettingsPage() {
     if (workspaceDetails) {
       reset({
         name: workspaceDetails.name,
-        staffBackdateDays: workspaceDetails.staff_backdate_days,
+        fyStartMonth: workspaceDetails.fy_start_month,
       });
     }
   }, [workspaceDetails, reset]);
 
-  async function onSubmit(values: UpdateWorkspaceSettingsInput) {
+  async function onSubmitWorkspace(values: UpdateWorkspaceSettingsInput) {
     if (!activeWorkspace || !canManageWorkspaceSettings) {
       return;
     }
@@ -57,7 +97,7 @@ export function SettingsPage() {
       .from('workspaces')
       .update({
         name: values.name,
-        staff_backdate_days: values.staffBackdateDays,
+        fy_start_month: values.fyStartMonth ?? workspaceDetails?.fy_start_month ?? 4,
       })
       .eq('id', activeWorkspace.workspaceId);
 
@@ -75,6 +115,44 @@ export function SettingsPage() {
     ]);
   }
 
+  async function handleSaveProfile(event: FormEvent) {
+    event.preventDefault();
+    if (!user?.id) return;
+
+    setSavingProfile(true);
+    try {
+      const supabase = getSupabaseClient();
+      const { error } = await supabase
+        .from('profiles')
+        .update({ full_name: fullName.trim() })
+        .eq('id', user.id);
+
+      if (error) {
+        toast.error(t('workspace.settings.profileSaveError'));
+        return;
+      }
+
+      toast.success(t('workspace.settings.profileSavedToast'));
+      setFullNameDraft(null);
+      await queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  function handleDefaultAccountChange(accountId: string) {
+    setDefaultAccountId(accountId);
+    if (!accountId) {
+      try {
+        window.localStorage.removeItem(STORAGE_KEYS.LAST_ACCOUNT_ID);
+      } catch {
+        // Ignore storage errors.
+      }
+      return;
+    }
+    writeLastAccountId(accountId);
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -89,69 +167,226 @@ export function SettingsPage() {
         }
       />
 
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>{t('workspace.settings.profileCardTitle')}</CardTitle>
-          <CardDescription>{t('workspace.settings.profileCardDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading || !workspaceDetails ? (
-            <div className="space-y-4">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-40" />
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-              {!canManageWorkspaceSettings ? (
-                <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
-                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{t('workspace.settings.readOnlyNotice')}</span>
-                </div>
-              ) : null}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Card 1: Business Ledger Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('workspace.settings.profileCardTitle')}</CardTitle>
+            <CardDescription>{t('workspace.settings.profileCardDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoading || !workspaceDetails ? (
+              <div className="space-y-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-40" />
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit(onSubmitWorkspace)} className="space-y-4" noValidate>
+                {!canManageWorkspaceSettings ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('workspace.settings.readOnlyNotice')}</span>
+                  </div>
+                ) : null}
 
-              <TextField
-                label={t('workspace.settings.businessNameLabel')}
-                disabled={!canManageWorkspaceSettings}
-                error={errors.name?.message ? t(errors.name.message) : undefined}
-                {...register('name')}
-              />
+                <TextField
+                  label={t('workspace.settings.businessNameLabel')}
+                  disabled={!canManageWorkspaceSettings}
+                  error={errors.name?.message ? t(errors.name.message) : undefined}
+                  {...register('name')}
+                />
+
+                <div className="space-y-1.5">
+                  <label htmlFor="fy-start-month" className="block text-sm font-medium">
+                    {t('workspace.settings.fyStartMonthLabel')}
+                  </label>
+                  <Select
+                    id="fy-start-month"
+                    disabled={!canManageWorkspaceSettings}
+                    {...register('fyStartMonth')}
+                  >
+                    {MONTH_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {t('workspace.settings.fyStartMonthHint')}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-[var(--border)] pt-4">
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {t('workspace.settings.currencyLabel')}: {workspaceDetails.currency} (₹)
+                  </span>
+
+                  {canManageWorkspaceSettings ? (
+                    <Button type="submit" disabled={isSubmitting || !isDirty}>
+                      {isSubmitting
+                        ? t('workspace.settings.saving')
+                        : t('workspace.settings.saveButton')}
+                    </Button>
+                  ) : null}
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Card 2: Personal Profile */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('workspace.settings.accountProfileTitle')}</CardTitle>
+            <CardDescription>{t('workspace.settings.accountProfileDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="profile-full-name" className="block text-sm font-medium">
+                  {t('workspace.settings.fullNameLabel')}
+                </label>
+                <Input
+                  id="profile-full-name"
+                  value={fullName}
+                  onChange={(e) => setFullNameDraft(e.target.value)}
+                  placeholder={t('auth.fullNamePlaceholder')}
+                />
+              </div>
 
               <div className="space-y-1.5">
-                <TextField
-                  label={t('workspace.settings.backdateDaysLabel')}
-                  type="number"
-                  min={0}
-                  max={MAX_STAFF_BACKDATE_DAYS}
-                  disabled={!canManageWorkspaceSettings}
-                  error={
-                    errors.staffBackdateDays?.message
-                      ? t(errors.staffBackdateDays.message, { max: MAX_STAFF_BACKDATE_DAYS })
-                      : undefined
-                  }
-                  {...register('staffBackdateDays')}
-                />
-                <p className="text-xs text-[var(--text-muted)]">
-                  {t('workspace.settings.backdateDaysHint')}
-                </p>
+                <label htmlFor="profile-email" className="block text-sm font-medium">
+                  {t('workspace.settings.emailLabel')}
+                </label>
+                <Input id="profile-email" value={user?.email ?? ''} disabled readOnly />
               </div>
 
-              <div className="flex items-center justify-between border-t border-[var(--border)] pt-4">
-                <span className="text-xs text-[var(--text-muted)]">
-                  {t('workspace.settings.currencyLabel')}: {workspaceDetails.currency}
-                </span>
-
-                {canManageWorkspaceSettings ? (
-                  <Button type="submit" disabled={isSubmitting || !isDirty}>
-                    {isSubmitting
-                      ? t('workspace.settings.saving')
-                      : t('workspace.settings.saveButton')}
-                  </Button>
-                ) : null}
+              <div className="flex justify-end border-t border-[var(--border)] pt-4">
+                <Button type="submit" disabled={savingProfile}>
+                  {savingProfile
+                    ? t('workspace.settings.saving')
+                    : t('workspace.settings.saveProfileButton')}
+                </Button>
               </div>
             </form>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+
+        {/* Card 3: App Preferences */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('workspace.settings.preferencesTitle')}</CardTitle>
+            <CardDescription>{t('workspace.settings.preferencesDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">
+                {t('workspace.settings.appearanceLabel')}
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
+                    theme === 'light'
+                      ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]'
+                      : 'border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]',
+                  )}
+                >
+                  <Sun className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('common.theme.light')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
+                    theme === 'dark'
+                      ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]'
+                      : 'border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]',
+                  )}
+                >
+                  <Moon className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('common.theme.dark')}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="default-quick-add-account" className="block text-sm font-medium">
+                {t('workspace.settings.defaultAccountLabel')}
+              </label>
+              <Select
+                id="default-quick-add-account"
+                value={defaultAccountId}
+                onChange={(e) => handleDefaultAccountChange(e.target.value)}
+              >
+                <option value="">{t('workspace.settings.defaultAccountAuto')}</option>
+                {activeAccounts.map((acc) => (
+                  <option key={acc.accountId} value={acc.accountId}>
+                    {acc.name}
+                  </option>
+                ))}
+              </Select>
+              <p className="text-xs text-[var(--text-muted)]">
+                {t('workspace.settings.defaultAccountHint')}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card 4: Ledger Management Shortcuts */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('workspace.settings.shortcutsTitle')}</CardTitle>
+            <CardDescription>{t('workspace.settings.shortcutsDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <Link
+              to={WEB_ROUTES.ACCOUNTS}
+              className="flex items-center justify-between rounded-xl border border-[var(--border)] px-3.5 py-3 transition-colors hover:bg-[var(--surface-muted)]/60"
+            >
+              <div className="flex items-center gap-3">
+                <Wallet className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-medium">{t('pages.accounts.title')}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t('pages.accounts.subtitle')}</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+            </Link>
+
+            <Link
+              to={WEB_ROUTES.IMPORT}
+              className="flex items-center justify-between rounded-xl border border-[var(--border)] px-3.5 py-3 transition-colors hover:bg-[var(--surface-muted)]/60"
+            >
+              <div className="flex items-center gap-3">
+                <FileSpreadsheet className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-medium">{t('pages.import.title')}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t('pages.import.subtitle')}</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+            </Link>
+
+            <Link
+              to={WEB_ROUTES.AUDIT}
+              className="flex items-center justify-between rounded-xl border border-[var(--border)] px-3.5 py-3 transition-colors hover:bg-[var(--surface-muted)]/60"
+            >
+              <div className="flex items-center gap-3">
+                <History className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-medium">{t('pages.audit.title')}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{t('pages.audit.subtitle')}</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -15,7 +15,13 @@ export interface VoidTransactionDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function VoidTransactionDialog({ transaction, onOpenChange }: VoidTransactionDialogProps) {
+function VoidTransactionForm({
+  transaction,
+  onClose,
+}: {
+  transaction: TransactionRecord;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const { activeWorkspace } = useWorkspace();
   const workspaceId = activeWorkspace?.workspaceId;
@@ -29,35 +35,31 @@ export function VoidTransactionDialog({ transaction, onOpenChange }: VoidTransac
     onError: setFormError,
   });
 
-  async function submitVoid(targetTxn: TransactionRecord, voidReason: string) {
+  async function submitVoid(voidReason: string) {
     try {
       await voidMutation.mutateAsync({
-        transactionId: targetTxn.id,
+        transactionId: transaction.id,
         reason: voidReason,
       });
       toast.success(t('transactions.voidSuccessToast'));
-      setReason('');
-      onOpenChange(false);
+      onClose();
     } catch (error) {
-      handleMutationError(
+      await handleMutationError(
         error,
         [
           {
-            accountId: targetTxn.accountId,
-            accountName: targetTxn.accountName,
-            closingDate: targetTxn.txnDate,
+            accountId: transaction.accountId,
+            accountName: transaction.accountName,
+            closingDate: transaction.txnDate,
           },
         ],
-        () => submitVoid(targetTxn, voidReason),
+        () => submitVoid(voidReason),
       );
     }
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!transaction) {
-      return;
-    }
     setFormError(null);
 
     const parsed = VoidTransactionSchema.safeParse({ reason });
@@ -66,23 +68,23 @@ export function VoidTransactionDialog({ transaction, onOpenChange }: VoidTransac
       return;
     }
 
-    await submitVoid(transaction, parsed.data.reason);
+    await submitVoid(parsed.data.reason);
   }
 
   return (
     <>
       <Dialog
-        open={Boolean(transaction)}
+        open
         onOpenChange={(nextOpen) => {
-          if (!isConfirmOpen) {
-            onOpenChange(nextOpen);
+          if (!nextOpen && !isConfirmOpen) {
+            onClose();
           }
         }}
         title={t('transactions.voidTitle')}
         description={t('transactions.voidDescription')}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          {transaction?.transferGroupId ? (
+          {transaction.transferGroupId ? (
             <div className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--text)]">
               {t('transactions.transferVoidNotice')}
             </div>
@@ -111,7 +113,7 @@ export function VoidTransactionDialog({ transaction, onOpenChange }: VoidTransac
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="outline" onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" variant="danger" disabled={voidMutation.isPending}>
@@ -122,5 +124,19 @@ export function VoidTransactionDialog({ transaction, onOpenChange }: VoidTransac
       </Dialog>
       {reopenPromptDialog}
     </>
+  );
+}
+
+export function VoidTransactionDialog({ transaction, onOpenChange }: VoidTransactionDialogProps) {
+  if (!transaction) {
+    return null;
+  }
+
+  return (
+    <VoidTransactionForm
+      key={transaction.id}
+      transaction={transaction}
+      onClose={() => onOpenChange(false)}
+    />
   );
 }

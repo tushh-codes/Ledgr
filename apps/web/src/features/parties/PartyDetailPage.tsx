@@ -81,7 +81,7 @@ export function PartyDetailPage() {
       setCreditOpen(false);
     } catch (error) {
       const accountName = activeAccounts.find((acc) => acc.accountId === payload.accountId)?.name;
-      handleMutationError(
+      await handleMutationError(
         error,
         payload.accountId
           ? [
@@ -130,7 +130,7 @@ export function PartyDetailPage() {
       setPaymentOpen(false);
     } catch (error) {
       const accountName = activeAccounts.find((acc) => acc.accountId === payload.accountId)?.name;
-      handleMutationError(
+      await handleMutationError(
         error,
         [
           {
@@ -276,26 +276,48 @@ export function PartyDetailPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[var(--text-muted)]">{t('parties.giveCredit')}</p>
+            <p className="text-xs text-[var(--text-muted)]">{t('parties.creditSummaryLabel')}</p>
             <MoneyText paise={party.creditGivenPaise} direction="out" className="mt-1 text-lg" />
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[var(--text-muted)]">{t('parties.receivePayment')}</p>
+            <p className="text-xs text-[var(--text-muted)]">{t('parties.paymentSummaryLabel')}</p>
             <MoneyText paise={party.paymentReceivedPaise} direction="in" className="mt-1 text-lg" />
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-[var(--text-muted)]">{t('parties.outstanding')}</p>
-            <MoneyText paise={party.outstandingPaise} className="mt-1 text-lg" />
+            <p className="text-xs text-[var(--text-muted)]">
+              {party.outstandingPaise > 0
+                ? t('parties.youWillGet')
+                : party.outstandingPaise < 0
+                  ? t('parties.youOwe')
+                  : t('parties.outstanding')}
+            </p>
+            <MoneyText
+              paise={Math.abs(party.outstandingPaise)}
+              direction={
+                party.outstandingPaise > 0 ? 'in' : party.outstandingPaise < 0 ? 'out' : undefined
+              }
+              className="mt-1 text-lg"
+            />
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardContent className="divide-y divide-[var(--border)] p-0">
+          {(entriesQuery.data ?? []).length === 0 ? (
+            <div className="px-5 py-8 text-center">
+              <p className="text-sm font-medium text-[var(--text)]">
+                {t('parties.emptyEntriesTitle')}
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {t('parties.emptyEntriesDescription')}
+              </p>
+            </div>
+          ) : null}
           {(entriesQuery.data ?? []).map((entry) => {
             const isVoid = entry.status === 'void';
             const isPayment = entry.kind === 'payment_received';
@@ -309,9 +331,9 @@ export function PartyDetailPage() {
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className={cn('text-sm font-medium', isVoid && 'line-through')}>
-                      {isPayment ? t('parties.receivePayment') : t('parties.giveCredit')}
-                    </span>
+                    <Badge variant={isPayment ? 'in' : 'warning'}>
+                      {isPayment ? t('parties.paymentEntryBadge') : t('parties.creditEntryBadge')}
+                    </Badge>
                     <span className="text-xs text-[var(--text-muted)]">
                       {formatDisplayDate(entry.entry_date)}
                     </span>
@@ -385,15 +407,18 @@ export function PartyDetailPage() {
               aria-label={t('transactions.noteLabel')}
             />
           </div>
-          <label className="inline-flex items-center gap-2 text-xs font-medium">
-            <input
-              type="checkbox"
-              checked={alsoDeductCash}
-              onChange={(e) => setAlsoDeductCash(e.target.checked)}
-              className="h-4 w-4 rounded"
-            />
-            <span>{t('parties.alsoCashOut')}</span>
-          </label>
+          <div className="space-y-1">
+            <label className="inline-flex items-center gap-2 text-xs font-medium">
+              <input
+                type="checkbox"
+                checked={alsoDeductCash}
+                onChange={(e) => setAlsoDeductCash(e.target.checked)}
+                className="h-4 w-4 rounded"
+              />
+              <span>{t('parties.alsoCashOut')}</span>
+            </label>
+            <p className="text-xs text-[var(--text-muted)]">{t('parties.alsoCashOutHint')}</p>
+          </div>
           {alsoDeductCash ? (
             <Select
               value={effectiveAccountId}
@@ -440,17 +465,24 @@ export function PartyDetailPage() {
             onPaiseChange={setAmountPaise}
             autoFocus
           />
-          <Select
-            value={effectiveAccountId}
-            onChange={(e) => setSelectedAccountId(e.target.value)}
-            aria-label={t('parties.depositAccount')}
-          >
-            {activeAccounts.map((a) => (
-              <option key={a.accountId} value={a.accountId}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
+          <div className="space-y-1.5">
+            <label htmlFor="payment-deposit-account" className="block text-sm font-medium">
+              {t('parties.depositAccount')}
+            </label>
+            <Select
+              id="payment-deposit-account"
+              value={effectiveAccountId}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
+              aria-label={t('parties.depositAccount')}
+            >
+              {activeAccounts.map((a) => (
+                <option key={a.accountId} value={a.accountId}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+            <p className="text-xs text-[var(--text-muted)]">{t('parties.depositAccountHint')}</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               type="date"

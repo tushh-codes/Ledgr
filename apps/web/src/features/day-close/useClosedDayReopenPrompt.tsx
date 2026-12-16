@@ -6,10 +6,16 @@ import { AUTO_REOPEN_DAY_REASON } from '@/config/constants';
 import { invalidateLedgerQueries } from '@/features/transactions/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { formatDisplayDate } from '@/lib/date';
-import { isClosedDayError, reopenClosedDayAccounts, type ClosedDayTarget } from './closed-day';
+import {
+  findClosedDayTargets,
+  isClosedDayError,
+  reopenClosedDayAccounts,
+  type ClosedDayTarget,
+  type ResolvedClosedDayTarget,
+} from './closed-day';
 
 interface PendingClosedDayAction {
-  targets: ClosedDayTarget[];
+  targets: (ClosedDayTarget | ResolvedClosedDayTarget)[];
   retry: () => Promise<void>;
 }
 
@@ -18,7 +24,8 @@ interface PendingClosedDayAction {
  * Call handleMutationError(error, targets, retry) inside any mutation catch block:
  * - Unrelated errors call onError(t('transactions.saveError'))
  * - Closed-day errors for non-reopen roles call onError(t('transactions.closedDayStaffError'))
- * - Closed-day errors for owner/admin open the confirmation dialog and re-run retry() after reopening
+ * - Closed-day errors for owner/admin resolve only the actually closed account/date(s),
+ *   open the confirmation dialog, and re-run retry() after reopening.
  */
 export function useClosedDayReopenPrompt({
   workspaceId,
@@ -34,7 +41,11 @@ export function useClosedDayReopenPrompt({
   const [isReopening, setIsReopening] = useState(false);
 
   const handleMutationError = useCallback(
-    (error: unknown, targets: ClosedDayTarget[], retry: () => Promise<void>): void => {
+    async (
+      error: unknown,
+      targets: ClosedDayTarget[],
+      retry: () => Promise<void>,
+    ): Promise<void> => {
       if (!isClosedDayError(error)) {
         onError(t('transactions.saveError'));
         return;
@@ -45,7 +56,15 @@ export function useClosedDayReopenPrompt({
         return;
       }
 
-      setPendingAction({ targets, retry });
+      try {
+        const closedTargets = await findClosedDayTargets({ workspaceId, targets });
+        setPendingAction({
+          targets: closedTargets.length > 0 ? closedTargets : targets,
+          retry,
+        });
+      } catch {
+        setPendingAction({ targets, retry });
+      }
     },
     [canReopenDay, onError, t, workspaceId],
   );
