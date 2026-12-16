@@ -1,6 +1,7 @@
 import type { CategoryKind, CreateCategoryInput, Tables, UpdateCategoryInput } from '@ledgr/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/config/constants';
+import { invalidateLedgerQueries } from '@/features/transactions/api';
 import { getSupabaseClient } from '@/lib/supabase';
 
 export type CategoryItem = Tables<'categories'>;
@@ -56,7 +57,10 @@ export function useCreateCategory(workspaceId: string | undefined, userId: strin
       if (!workspaceId) {
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CATEGORIES(workspaceId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CATEGORIES(workspaceId) }),
+        invalidateLedgerQueries(queryClient, workspaceId),
+      ]);
     },
   });
 }
@@ -84,7 +88,10 @@ export function useUpdateCategory(workspaceId: string | undefined) {
       if (!workspaceId) {
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CATEGORIES(workspaceId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CATEGORIES(workspaceId) }),
+        invalidateLedgerQueries(queryClient, workspaceId),
+      ]);
     },
   });
 }
@@ -112,7 +119,10 @@ export function useToggleCategoryArchive(workspaceId: string | undefined) {
       if (!workspaceId) {
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CATEGORIES(workspaceId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.CATEGORIES(workspaceId) }),
+        invalidateLedgerQueries(queryClient, workspaceId),
+      ]);
     },
   });
 }

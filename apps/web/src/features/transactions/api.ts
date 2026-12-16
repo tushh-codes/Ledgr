@@ -90,15 +90,23 @@ export async function invalidateLedgerQueries(
   queryClient: ReturnType<typeof useQueryClient>,
   workspaceId: string,
 ): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.TRANSACTIONS_PREFIX(workspaceId) }),
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ACCOUNTS(workspaceId) }),
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DAILY_BOOK_PREFIX(workspaceId) }),
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ATTENTION_DAYS(workspaceId) }),
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD_PREFIX(workspaceId) }),
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RECENT_TXNS(workspaceId) }),
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PARTIES(workspaceId) }),
-  ]);
+  const keysToInvalidate = [
+    QUERY_KEYS.TRANSACTIONS_PREFIX(workspaceId),
+    QUERY_KEYS.ACCOUNTS(workspaceId),
+    QUERY_KEYS.DAILY_BOOK_PREFIX(workspaceId),
+    QUERY_KEYS.ATTENTION_DAYS(workspaceId),
+    QUERY_KEYS.DASHBOARD_PREFIX(workspaceId),
+    QUERY_KEYS.RECENT_TXNS(workspaceId),
+    QUERY_KEYS.PARTIES(workspaceId),
+    QUERY_KEYS.PARTY_ENTRIES_PREFIX(workspaceId),
+    QUERY_KEYS.AUDIT_LOG_PREFIX(workspaceId),
+  ];
+
+  await Promise.all(
+    keysToInvalidate.map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey, refetchType: 'all' }),
+    ),
+  );
 }
 
 export function useTransactionsInfinite(

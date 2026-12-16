@@ -7,6 +7,7 @@ import {
 } from '@ledgr/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/config/constants';
+import { invalidateLedgerQueries } from '@/features/transactions/api';
 import { getSupabaseClient } from '@/lib/supabase';
 
 export type CategoryRow = Tables<'categories'>;
@@ -123,10 +124,7 @@ export function useCreateAccount(workspaceId: string | undefined, userId: string
       if (!workspaceId) {
         return;
       }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ACCOUNTS(workspaceId) }),
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD_PREFIX(workspaceId) }),
-      ]);
+      await invalidateLedgerQueries(queryClient, workspaceId);
     },
   });
 }
@@ -166,10 +164,7 @@ export function useUpdateAccount(workspaceId: string | undefined) {
       if (!workspaceId) {
         return;
       }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ACCOUNTS(workspaceId) }),
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD_PREFIX(workspaceId) }),
-      ]);
+      await invalidateLedgerQueries(queryClient, workspaceId);
     },
   });
 }
@@ -197,7 +192,7 @@ export function useToggleAccountArchive(workspaceId: string | undefined) {
       if (!workspaceId) {
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ACCOUNTS(workspaceId) });
+      await invalidateLedgerQueries(queryClient, workspaceId);
     },
   });
 }

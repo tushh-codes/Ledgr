@@ -62,19 +62,21 @@ export const QUERY_KEYS = {
   DAILY_BOOK_PREFIX: (workspaceId: string) => ['daily-book', workspaceId] as const,
   ATTENTION_DAYS: (workspaceId: string) => ['attention-days', workspaceId] as const,
   DASHBOARD_SUMMARY: (workspaceId: string, from: string, to: string) =>
-    ['dashboard-summary', workspaceId, from, to] as const,
+    ['dashboard', workspaceId, 'summary', from, to] as const,
   DASHBOARD_SERIES: (workspaceId: string, from: string, to: string) =>
-    ['dashboard-series', workspaceId, from, to] as const,
+    ['dashboard', workspaceId, 'series', from, to] as const,
   DASHBOARD_EXPENSE_CATS: (workspaceId: string, from: string, to: string) =>
-    ['dashboard-expense-cats', workspaceId, from, to] as const,
+    ['dashboard', workspaceId, 'expense-cats', from, to] as const,
   DASHBOARD_INCOME_KINDS: (workspaceId: string, from: string, to: string) =>
-    ['dashboard-income-kinds', workspaceId, from, to] as const,
+    ['dashboard', workspaceId, 'income-kinds', from, to] as const,
   DASHBOARD_PREFIX: (workspaceId: string) => ['dashboard', workspaceId] as const,
   RECENT_TXNS: (workspaceId: string) => ['recent-txns', workspaceId] as const,
   AUDIT_LOG: (workspaceId: string, filterKey: string) => ['audit', workspaceId, filterKey] as const,
+  AUDIT_LOG_PREFIX: (workspaceId: string) => ['audit', workspaceId] as const,
   PARTIES: (workspaceId: string) => ['parties', workspaceId] as const,
   PARTY_ENTRIES: (workspaceId: string, partyId: string) =>
     ['party-entries', workspaceId, partyId] as const,
+  PARTY_ENTRIES_PREFIX: (workspaceId: string) => ['party-entries', workspaceId] as const,
   IMPORT_BATCHES: (workspaceId: string) => ['import-batches', workspaceId] as const,
 } as const;
 
