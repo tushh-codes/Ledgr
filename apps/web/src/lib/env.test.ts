@@ -15,8 +15,10 @@ describe('parseWebEnv', () => {
       VITE_SUPABASE_URL: 'https://demo.supabase.co',
       VITE_SUPABASE_ANON_KEY: 'public-anon-key',
       VITE_API_URL: 'https://ledgr-api-z61h.onrender.com/',
+      VITE_APP_URL: 'https://ledgr-web-us6l.onrender.com/',
     });
     expect(prod.VITE_API_URL).toBe('https://ledgr-api-z61h.onrender.com');
+    expect(prod.VITE_APP_URL).toBe('https://ledgr-web-us6l.onrender.com');
   });
 
   it('throws loudly when required Supabase variables are missing', () => {

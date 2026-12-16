@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { MIN_PASSWORD_LENGTH, WEB_ROUTES } from '@/config/constants';
+import { getAuthRedirectUrl } from '@/lib/env';
 import { getSupabaseClient } from '@/lib/supabase';
 import { AuthShell } from './AuthShell';
 import { TextField } from './TextField';
@@ -30,7 +31,7 @@ export function ForgotPasswordPage() {
     setFormError(null);
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${window.location.origin}${WEB_ROUTES.RESET_PASSWORD}`,
+      redirectTo: getAuthRedirectUrl(WEB_ROUTES.RESET_PASSWORD),
     });
 
     if (error) {

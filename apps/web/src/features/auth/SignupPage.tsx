@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { MIN_PASSWORD_LENGTH, WEB_ROUTES } from '@/config/constants';
+import { getAuthRedirectUrl } from '@/lib/env';
 import { getSupabaseClient } from '@/lib/supabase';
 import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
@@ -36,7 +37,7 @@ export function SignupPage() {
       password: values.password,
       options: {
         data: { full_name: values.fullName },
-        emailRedirectTo: `${window.location.origin}${WEB_ROUTES.APP}`,
+        emailRedirectTo: getAuthRedirectUrl(WEB_ROUTES.APP),
       },
     });
 

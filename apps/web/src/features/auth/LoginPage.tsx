@@ -17,11 +17,19 @@ interface LocationState {
   from?: string;
 }
 
+function readCallbackError(search: string, hash: string): string | null {
+  const searchParams = new URLSearchParams(search);
+  const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+  return searchParams.get('error_description') ?? hashParams.get('error_description') ?? null;
+}
+
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(() =>
+    readCallbackError(location.search, location.hash),
+  );
 
   const {
     register,

@@ -5,14 +5,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/app/theme';
 import i18n from '@/lib/i18n';
 import { LoginPage } from './LoginPage';
+import { SignupPage } from './SignupPage';
 import { mapAuthErrorKey } from './auth-errors';
 
 const mockSignInWithPassword = vi.fn();
+const mockSignUp = vi.fn();
 
 vi.mock('@/lib/supabase', () => ({
   getSupabaseClient: () => ({
     auth: {
       signInWithPassword: mockSignInWithPassword,
+      signUp: mockSignUp,
     },
   }),
 }));
@@ -85,5 +88,45 @@ describe('LoginPage', () => {
     });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/incorrect email or password/i);
+  });
+});
+
+describe('SignupPage', () => {
+  it('passes full_name metadata and absolute redirect URL on signup', async () => {
+    mockSignUp.mockResolvedValueOnce({ data: { session: null }, error: null });
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider>
+          <MemoryRouter>
+            <SignupPage />
+          </MemoryRouter>
+        </ThemeProvider>
+      </I18nextProvider>,
+    );
+
+    fireEvent.input(screen.getByLabelText(/full name/i), {
+      target: { value: 'Ramesh Sharma' },
+    });
+    fireEvent.input(screen.getByLabelText(/email address/i), {
+      target: { value: 'ramesh@ledgr.app' },
+    });
+    fireEvent.input(screen.getByLabelText(/password/i, { selector: 'input' }), {
+      target: { value: 'StrongPass#123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(mockSignUp).toHaveBeenCalledWith({
+        email: 'ramesh@ledgr.app',
+        password: 'StrongPass#123',
+        options: {
+          data: { full_name: 'Ramesh Sharma' },
+          emailRedirectTo: `${window.location.origin}/app`,
+        },
+      });
+    });
+
+    expect(await screen.findByText(/check your email/i)).toBeInTheDocument();
   });
 });

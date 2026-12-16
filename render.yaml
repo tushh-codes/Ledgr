@@ -36,6 +36,8 @@ services:
         value: sb_publishable_bGd7qebbsKfNGK0GP8q9aw_zqnf-DF2
       - key: VITE_API_URL
         value: https://ledgr-api-z61h.onrender.com
+      - key: VITE_APP_URL
+        value: https://ledgr-web-us6l.onrender.com
     routes:
       - type: rewrite
         source: /*
