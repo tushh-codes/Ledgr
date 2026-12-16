@@ -1,11 +1,13 @@
 # Ledgr Deployment & Operations Runbook (Render + Supabase)
 
-This document covers deploying Ledgr to production on **Render** (`singapore` region, closest to India) backed by **Supabase** Postgres + Auth.
+> For a click-by-click Render Dashboard walkthrough (starting from creating the Web Service & Static Site), see [`RENDER_DEPLOYMENT_GUIDE.md`](./RENDER_DEPLOYMENT_GUIDE.md).
+
+This document covers the production architecture, environment configuration, Supabase setup, and rollback procedures on **Render** (`singapore` region, closest to India) backed by **Supabase** Postgres + Auth.
 
 ## 1. Architecture Overview
 
 - **`ledgr-web` (Render Static Site):** Builds `@ledgr/shared` + `apps/web/dist` with SPA rewrite `/* -> /index.html` and PWA service worker (`sw.js`).
-- **`ledgr-api` (Render Docker Web Service):** Built from `apps/api/Dockerfile` (Node 22 Alpine, non-root `node` user, `/health` healthcheck).
+- **`ledgr-api` (Render Docker or Node Web Service):** Runs `apps/api/dist/server.js` (`apps/api/Dockerfile` with Node 22 Alpine, non-root `node` user, `/health` healthcheck).
 - **Supabase (Managed Postgres + Auth):** Two separate projects recommended: `ledgr-dev` (testing/local dev) and `ledgr-prod` (live customer data).
 
 ## 2. Environment Variables (Never Commit Secrets)
@@ -24,16 +26,14 @@ This document covers deploying Ledgr to production on **Render** (`singapore` re
 - `PORT=4000`
 - `SUPABASE_URL`: Production Supabase URL.
 - `SUPABASE_ANON_KEY`: Production anon key.
-- `SUPABASE_SERVICE_ROLE_KEY`: Production service-role key (used strictly by `apps/api/src/lib/admin.ts` for team invite creation/acceptance & auth email resolution).
-- `WEB_APP_URL`: Production frontend origin (e.g. `https://app.yourdomain.com`) for generating invite links.
-- `CORS_ORIGIN`: Comma-separated allowed browser origins matching `WEB_APP_URL`.
-- `RESEND_API_KEY` & `EMAIL_FROM` _(optional)_: When omitted, invite creation still succeeds and returns a copyable `/accept-invite?token=...` link in the owner UI.
+- `SUPABASE_SERVICE_ROLE_KEY`: Production service-role key (used strictly by `apps/api/src/lib/admin.ts` for `/health` connectivity check).
+- `CORS_ORIGINS`: Comma-separated allowed browser origins matching your Render web URL (e.g. `https://ledgr-web.onrender.com`).
 
 ## 3. Supabase Production Auth Settings
 
 1. **Authentication -> URL Configuration:**
-   - Site URL: your `WEB_APP_URL` (`https://...`).
-   - Additional Redirect URLs: `https://<your-web-domain>/reset-password`, `https://<your-web-domain>/accept-invite`.
+   - **Site URL:** `https://<your-web-domain>`
+   - **Redirect URLs:** `https://<your-web-domain>/reset-password`
 2. **Authentication -> Providers -> Email:**
    - Enable Email + Password login and password confirmation emails.
    - Set minimum password length to `10` (matches `MIN_PASSWORD_LENGTH` in `@ledgr/shared`).
@@ -62,7 +62,7 @@ Check bundle safety (must return zero matches):
 Select-String -Path apps/web/dist/assets/*.js -Pattern "SERVICE_ROLE" -SimpleMatch
 ```
 
-Verify API `/health` returns `{"status":"ok","db":"ok"}`.
+Verify API `/health` returns `{"status":"ok","service":"ledgr-api","db":"ok"}`.
 
 ## 6. Backup, Restore & Rollback
 

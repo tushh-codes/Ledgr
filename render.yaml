@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     region: singapore
-    plan: starter
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -19,13 +19,7 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: WEB_APP_URL
-        sync: false
-      - key: CORS_ORIGIN
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_FROM
+      - key: CORS_ORIGINS
         sync: false
 
   - type: web
