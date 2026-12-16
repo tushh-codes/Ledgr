@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ledgr-shell-v1';
+const CACHE_NAME = 'ledgr-shell-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
