@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { QUERY_KEYS } from '@/config/constants';
 import { useAuth } from '@/features/auth/auth-context';
 import { fetchMe } from '@/lib/api';
+import { isUnauthorizedError, triggerUnauthorizedLogout } from '@/lib/auth-session';
 import { getSupabaseClient } from '@/lib/supabase';
 import { OnboardingWizard } from './OnboardingWizard';
 import {
@@ -33,7 +34,7 @@ function WorkspaceLoadingScreen() {
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(readStoredWorkspaceId);
 
   const meQuery = useQuery({
@@ -102,7 +103,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  if (meQuery.isLoading) {
+  const hasUnauthorizedError =
+    (meQuery.isError && isUnauthorizedError(meQuery.error)) ||
+    (workspaceDetailsQuery.isError && isUnauthorizedError(workspaceDetailsQuery.error));
+
+  useEffect(() => {
+    if (hasUnauthorizedError) {
+      void triggerUnauthorizedLogout();
+    }
+  }, [hasUnauthorizedError]);
+
+  if (meQuery.isLoading || hasUnauthorizedError) {
     return <WorkspaceLoadingScreen />;
   }
 
@@ -114,7 +125,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             icon={AlertCircle}
             title={t('workspace.loadErrorTitle')}
             description={t('workspace.loadErrorDescription')}
-            action={<Button onClick={() => void meQuery.refetch()}>{t('common.retry')}</Button>}
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button onClick={() => void meQuery.refetch()}>{t('common.retry')}</Button>
+                <Button variant="outline" onClick={() => void signOut()}>
+                  {t('common.signOut')}
+                </Button>
+              </div>
+            }
           />
         </div>
       </div>

@@ -7,6 +7,7 @@
     "cancel": "रद्द करें",
     "confirm": "पुष्टि करें",
     "retry": "पुनः प्रयास करें",
+    "signOut": "साइन आउट करें",
     "addEntry": "एंट्री जोड़ें",
     "quickAddShortcut": "N",
     "comingSoonBadge": "चरण {{phase}}",
@@ -33,5 +34,8 @@
     "moneyIn": "पैसा आया (क्रेडिट)",
     "moneyOut": "पैसा गया (डेबिट)",
     "amountLabel": "राशि (INR)"
+  },
+  "auth": {
+    "sessionExpiredToast": "आपका सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।"
   }
 }

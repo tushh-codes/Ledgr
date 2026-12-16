@@ -1,4 +1,5 @@
 import {
+  API_ERROR_CODES,
   API_ROUTES,
   ATTENTION_DAYS_LIMIT,
   AUDIT_PAGE_SIZE,
@@ -9,6 +10,7 @@ import {
   DEFAULT_FY_START_MONTH,
   DEFAULT_LOCALE,
   EXPORT_FORMATS,
+  HTTP_STATUS,
   MAX_DECIMAL_PLACES,
   MAX_PAISE_AMOUNT,
   MAX_STAFF_BACKDATE_DAYS,
@@ -23,6 +25,7 @@ import {
 } from '@ledgr/shared';
 
 export {
+  API_ERROR_CODES,
   API_ROUTES,
   ATTENTION_DAYS_LIMIT,
   AUDIT_PAGE_SIZE,
@@ -33,6 +36,7 @@ export {
   DEFAULT_FY_START_MONTH,
   DEFAULT_LOCALE,
   EXPORT_FORMATS,
+  HTTP_STATUS,
   MAX_DECIMAL_PLACES,
   MAX_PAISE_AMOUNT,
   MAX_STAFF_BACKDATE_DAYS,
@@ -115,3 +119,33 @@ export const DEFAULT_API_URL = 'http://localhost:4000';
 export const CURRENCY_SYMBOL = '₹';
 
 export const INR_DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1] as const;
+
+export const SUPABASE_UNAUTHORIZED_CODES = [
+  'PGRST301',
+  'PGRST302',
+  'PGRST303',
+  'session_not_found',
+  'session_expired',
+  'bad_jwt',
+  'invalid_jwt',
+] as const;
+
+export const UNAUTHORIZED_MESSAGE_PATTERNS = [
+  'jwt expired',
+  'invalid jwt',
+  'invalid or expired session token',
+  'missing or invalid authorization header',
+  'missing bearer token',
+  'session from session_id claim in jwt does not exist',
+] as const;
+
+export const AUTH_SESSION_CONSTANTS = {
+  UNAUTHORIZED_DEDUP_WINDOW_MS: 2_000,
+} as const;
+
+export const PUBLIC_AUTH_ROUTES: readonly string[] = [
+  WEB_ROUTES.LOGIN,
+  WEB_ROUTES.SIGNUP,
+  WEB_ROUTES.FORGOT_PASSWORD,
+  WEB_ROUTES.RESET_PASSWORD,
+];

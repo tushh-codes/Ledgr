@@ -99,6 +99,7 @@
     "resetSentDescription": "If an account exists for {{email}}, a password reset link is on the way.",
     "passwordUpdatedToast": "Password updated successfully.",
     "welcomeBackToast": "Welcome back to Ledgr.",
+    "sessionExpiredToast": "Your session expired. Please sign in again.",
     "validation": {
       "fullNameRequired": "Please enter your full name.",
       "fullNameTooLong": "Name is too long.",
