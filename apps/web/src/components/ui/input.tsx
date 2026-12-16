@@ -27,6 +27,7 @@ export function Input({
     }
 
     function handleClick(event: MouseEvent<HTMLInputElement>) {
+      event.stopPropagation();
       openNativeDatePicker();
       onClick?.(event);
     }

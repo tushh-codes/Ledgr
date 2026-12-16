@@ -29,6 +29,9 @@ export function getTodayKolkata(referenceDate: Date = new Date()): string {
  */
 export function formatDisplayDate(isoDate: string, pattern = 'dd MMM yyyy'): string {
   const parsed = parseISO(isoDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoDate;
+  }
   return format(parsed, pattern);
 }
 
