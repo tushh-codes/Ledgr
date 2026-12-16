@@ -1,4 +1,9 @@
-import { RecordCreditGivenSchema, RecordPartySettlementSchema } from '@ledgr/shared';
+import {
+  RecordCreditGivenSchema,
+  RecordPartySettlementSchema,
+  type RecordCreditGivenInput,
+  type RecordPartySettlementInput,
+} from '@ledgr/shared';
 import { ArrowLeft, Ban, Copy, Download, MinusCircle, PlusCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +21,7 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { API_ROUTES, UNDO_VOID_REASON, WEB_ROUTES } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
+import { useClosedDayReopenPrompt } from '@/features/day-close/useClosedDayReopenPrompt';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { formatDisplayDate, getTodayKolkata } from '@/lib/date';
@@ -57,9 +63,39 @@ export function PartyDetailPage() {
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
+  const { isConfirmOpen, handleMutationError, reopenPromptDialog } = useClosedDayReopenPrompt({
+    workspaceId,
+    onError: setFormError,
+  });
+
   const effectiveAccountId = activeAccounts.some((a) => a.accountId === selectedAccountId)
     ? selectedAccountId
     : (activeAccounts[0]?.accountId ?? '');
+
+  async function submitCredit(payload: RecordCreditGivenInput) {
+    try {
+      await creditMutation.mutateAsync(payload);
+      toast.success(t('parties.creditSavedToast'));
+      setAmountPaise(null);
+      setNote('');
+      setCreditOpen(false);
+    } catch (error) {
+      const accountName = activeAccounts.find((acc) => acc.accountId === payload.accountId)?.name;
+      handleMutationError(
+        error,
+        payload.accountId
+          ? [
+              {
+                accountId: payload.accountId,
+                accountName,
+                closingDate: payload.entryDate,
+              },
+            ]
+          : [],
+        () => submitCredit(payload),
+      );
+    }
+  }
 
   async function handleCreditSubmit(event: FormEvent) {
     event.preventDefault();
@@ -82,14 +118,29 @@ export function PartyDetailPage() {
       return;
     }
 
+    await submitCredit(parsed.data);
+  }
+
+  async function submitPayment(payload: RecordPartySettlementInput) {
     try {
-      await creditMutation.mutateAsync(parsed.data);
-      toast.success(t('parties.creditSavedToast'));
+      await paymentMutation.mutateAsync(payload);
+      toast.success(t('parties.paymentSavedToast'));
       setAmountPaise(null);
       setNote('');
-      setCreditOpen(false);
-    } catch {
-      setFormError(t('transactions.saveError'));
+      setPaymentOpen(false);
+    } catch (error) {
+      const accountName = activeAccounts.find((acc) => acc.accountId === payload.accountId)?.name;
+      handleMutationError(
+        error,
+        [
+          {
+            accountId: payload.accountId,
+            accountName,
+            closingDate: payload.entryDate,
+          },
+        ],
+        () => submitPayment(payload),
+      );
     }
   }
 
@@ -114,15 +165,7 @@ export function PartyDetailPage() {
       return;
     }
 
-    try {
-      await paymentMutation.mutateAsync(parsed.data);
-      toast.success(t('parties.paymentSavedToast'));
-      setAmountPaise(null);
-      setNote('');
-      setPaymentOpen(false);
-    } catch {
-      setFormError(t('transactions.saveError'));
-    }
+    await submitPayment(parsed.data);
   }
 
   async function handleCopyWhatsApp() {
@@ -307,7 +350,15 @@ export function PartyDetailPage() {
       </Card>
 
       {/* Credit Given Dialog */}
-      <Dialog open={creditOpen} onOpenChange={setCreditOpen} title={t('parties.recordCreditTitle')}>
+      <Dialog
+        open={creditOpen}
+        onOpenChange={(nextOpen) => {
+          if (!isConfirmOpen) {
+            setCreditOpen(nextOpen);
+          }
+        }}
+        title={t('parties.recordCreditTitle')}
+      >
         <form onSubmit={handleCreditSubmit} className="space-y-4">
           {formError ? (
             <div className="rounded-xl bg-[var(--out-bg)] px-3 py-2 text-sm text-[var(--out)]">
@@ -370,7 +421,11 @@ export function PartyDetailPage() {
       {/* Settlement Received Dialog */}
       <Dialog
         open={paymentOpen}
-        onOpenChange={setPaymentOpen}
+        onOpenChange={(nextOpen) => {
+          if (!isConfirmOpen) {
+            setPaymentOpen(nextOpen);
+          }
+        }}
         title={t('parties.recordPaymentTitle')}
       >
         <form onSubmit={handlePaymentSubmit} className="space-y-4">
@@ -420,6 +475,7 @@ export function PartyDetailPage() {
           </div>
         </form>
       </Dialog>
+      {reopenPromptDialog}
     </div>
   );
 }

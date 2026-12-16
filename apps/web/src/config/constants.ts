@@ -141,6 +141,13 @@ export const UNAUTHORIZED_MESSAGE_PATTERNS = [
   'session from session_id claim in jwt does not exist',
 ] as const;
 
+export const CLOSED_DAY_ERROR_PATTERNS = [
+  'this day is closed',
+  'cannot move an entry out of a closed day',
+] as const;
+
+export const AUTO_REOPEN_DAY_REASON = 'Reopened automatically while saving ledger entry';
+
 export const AUTH_SESSION_CONSTANTS = {
   UNAUTHORIZED_DEDUP_WINDOW_MS: 2_000,
 } as const;

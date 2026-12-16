@@ -33,7 +33,12 @@
   "transactions": {
     "moneyIn": "पैसा आया (क्रेडिट)",
     "moneyOut": "पैसा गया (डेबिट)",
-    "amountLabel": "राशि (INR)"
+    "amountLabel": "राशि (INR)",
+    "closedDayStaffError": "चयनित खाते के लिए यह दिन बंद है। सहेजने से पहले मालिक या एडमिन से इसे फिर से खोलने को कहें।",
+    "reopenConfirmTitle": "बंद दिन फिर से खोलें?",
+    "reopenConfirmDescription": "{{date}} के लिए {{account}} पहले से बंद है। क्या आप इस दिन को फिर से खोलकर एंट्री सहेजना चाहते हैं?",
+    "reopenAndContinue": "फिर से खोलें और सहेजें",
+    "reopenFailedError": "बंद दिन को फिर से खोला नहीं जा सका। कृपया दैनिक बही से पुनः प्रयास करें।"
   },
   "auth": {
     "sessionExpiredToast": "आपका सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।"
