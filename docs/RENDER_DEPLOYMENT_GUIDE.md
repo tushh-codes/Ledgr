@@ -17,10 +17,10 @@ This guide walks through deploying **Ledgr** from scratch on **Render**:
 2. Ensure all SQL migrations in `supabase/migrations/*.sql` are pushed to that project:
    - Either push from your machine using Supabase CLI (`pnpm supabase link --project-ref <PROD_REF>` then `pnpm db:push`), **or**
    - Trigger the manual GitHub Action [`.github/workflows/deploy-migrations.yml`](../.github/workflows/deploy-migrations.yml).
-3. In **Supabase Dashboard → Settings → API Keys** (or **Project Settings → Data API / API**), copy and keep these 3 values ready:
-   - **Project URL** (`https://<project-ref>.supabase.co`)
-   - **Anon / Publishable Key** (`VITE_SUPABASE_ANON_KEY` / `SUPABASE_ANON_KEY`)
-   - **Service Role Key** (`SUPABASE_SERVICE_ROLE_KEY` — secret, API only!)
+3. In **Supabase Dashboard → Settings → API Keys**, copy and keep these values ready _(Ledgr works seamlessly with both Supabase's new `sb_publishable_...` / `sb_secret_...` keys and legacy keys)_:
+   - **Project URL:** `https://xfuljaytreaoqesoupmn.supabase.co`
+   - **Publishable Key (`sb_publishable_...`):** map to `VITE_SUPABASE_ANON_KEY` (web) and `SUPABASE_ANON_KEY` (API)
+   - **Secret Key (`sb_secret_...`):** map to `SUPABASE_SERVICE_ROLE_KEY` _(secret — **API only**, never commit to Git or add to `ledgr-web`!)_
 4. In **Authentication → Providers → Email**:
    - Confirm Email + Password sign-in is enabled.
    - Set **Minimum password length** to **`10`** (matches `MIN_PASSWORD_LENGTH` in `@ledgr/shared`).
@@ -58,14 +58,14 @@ Deploy the API **first** so you have its live URL ready when building the fronte
    - Set **Health Check Path** to: **`/health`**
 5. Under **Environment Variables**, click **Add Environment Variable** for each key:
 
-   | Key                         | Value                               | Notes                                            |
-   | :-------------------------- | :---------------------------------- | :----------------------------------------------- |
-   | `NODE_ENV`                  | `production`                        | Required                                         |
-   | `PORT`                      | `4000`                              | Matches `Dockerfile` (`EXPOSE 4000`)             |
-   | `SUPABASE_URL`              | `https://<project-ref>.supabase.co` | From Step 1                                      |
-   | `SUPABASE_ANON_KEY`         | `<your-supabase-anon-key>`          | From Step 1                                      |
-   | `SUPABASE_SERVICE_ROLE_KEY` | `<your-supabase-service-role-key>`  | Secret — API only                                |
-   | `CORS_ORIGINS`              | `http://localhost:5173`             | **Temporary** until Step 3 gives you the web URL |
+   | Key                         | Value                                      | Notes                                            |
+   | :-------------------------- | :----------------------------------------- | :----------------------------------------------- |
+   | `NODE_ENV`                  | `production`                               | Required                                         |
+   | `PORT`                      | `4000`                                     | Matches `Dockerfile` (`EXPOSE 4000`)             |
+   | `SUPABASE_URL`              | `https://xfuljaytreaoqesoupmn.supabase.co` | From Step 1                                      |
+   | `SUPABASE_ANON_KEY`         | `<your-sb_publishable_...-key>`            | Supabase Publishable key                         |
+   | `SUPABASE_SERVICE_ROLE_KEY` | `<your-sb_secret_...-key>`                 | Supabase Secret key (API only)                   |
+   | `CORS_ORIGINS`              | `http://localhost:5173`                    | **Temporary** until Step 3 gives you the web URL |
 
 6. Click **Create Web Service** (or **Deploy Web Service**).
 7. Wait for the build logs to show `Your service is live 🎉` and verify the API in your browser:
@@ -98,8 +98,8 @@ Deploy the API **first** so you have its live URL ready when building the fronte
 
    | Key                      | Value                                                                                |
    | :----------------------- | :----------------------------------------------------------------------------------- |
-   | `VITE_SUPABASE_URL`      | `https://<project-ref>.supabase.co`                                                  |
-   | `VITE_SUPABASE_ANON_KEY` | `<your-supabase-anon-key>`                                                           |
+   | `VITE_SUPABASE_URL`      | `https://xfuljaytreaoqesoupmn.supabase.co`                                           |
+   | `VITE_SUPABASE_ANON_KEY` | `<your-sb_publishable_...-key>`                                                      |
    | `VITE_API_URL`           | `https://ledgr-api.onrender.com` _(exact URL copied from Step 2, no trailing slash)_ |
 
 5. Click **Create Static Site** and wait for the build to complete.
@@ -147,8 +147,8 @@ Instead of Steps 2–3 manually:
 
 1. In Render Dashboard, click **New +** → **Blueprint**.
 2. Select the **`Ledgr`** repository (Render auto-detects `render.yaml`).
-3. Render prompts you to fill in all `sync: false` secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CORS_ORIGINS`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL`).
-4. Once both services finish deploying, set `VITE_API_URL` on `ledgr-web` (trigger a rebuild so Vite bakes it into the bundle), set `CORS_ORIGINS` on `ledgr-api`, and update Supabase Auth URLs per **Step 4**.
+3. Render prompts you only for the `sync: false` fields (`SUPABASE_SERVICE_ROLE_KEY` → paste your `sb_secret_...` key, and `CORS_ORIGINS` → your `https://ledgr-web....onrender.com` URL). `VITE_API_URL` is auto-wired via `fromService` and public `SUPABASE_URL` / `sb_publishable_...` values are already populated.
+4. Once both services finish deploying, confirm `CORS_ORIGINS` on `ledgr-api` matches your live `ledgr-web` URL and update Supabase Auth URLs per **Step 4**.
 
 ---
 

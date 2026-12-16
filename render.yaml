@@ -1,4 +1,6 @@
-# Render Blueprint for Ledgr (singapore region — closest to India)
+# Render Blueprint for Ledgr (free tier, Singapore region — closest to India)
+# Non-secret public Supabase config is pre-filled; secrets use `sync: false` so Render
+# prompts you securely without ever committing secret keys to Git.
 services:
   - type: web
     name: ledgr-api
@@ -14,13 +16,13 @@ services:
       - key: PORT
         value: '4000'
       - key: SUPABASE_URL
-        sync: false
+        value: https://xfuljaytreaoqesoupmn.supabase.co
       - key: SUPABASE_ANON_KEY
-        sync: false
+        value: sb_publishable_bGd7qebbsKfNGK0GP8q9aw_zqnf-DF2
       - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
+        sync: false # Paste your Supabase sb_secret_... key securely in Render Dashboard
       - key: CORS_ORIGINS
-        sync: false
+        sync: false # Set to your ledgr-web URL (e.g. https://ledgr-web.onrender.com)
 
   - type: web
     name: ledgr-web
@@ -29,11 +31,14 @@ services:
     staticPublishPath: ./apps/web/dist
     envVars:
       - key: VITE_SUPABASE_URL
-        sync: false
+        value: https://xfuljaytreaoqesoupmn.supabase.co
       - key: VITE_SUPABASE_ANON_KEY
-        sync: false
+        value: sb_publishable_bGd7qebbsKfNGK0GP8q9aw_zqnf-DF2
       - key: VITE_API_URL
-        sync: false
+        fromService:
+          type: web
+          name: ledgr-api
+          property: url
     routes:
       - type: rewrite
         source: /*

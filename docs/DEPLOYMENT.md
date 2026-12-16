@@ -15,7 +15,7 @@ This document covers the production architecture, environment configuration, Sup
 ### `ledgr-web` (Static Site Build Env)
 
 - `VITE_SUPABASE_URL`: Public Supabase project URL.
-- `VITE_SUPABASE_ANON_KEY`: Public anon/publishable key.
+- `VITE_SUPABASE_ANON_KEY`: Public publishable key (`sb_publishable_...`, or legacy anon key).
 - `VITE_API_URL`: Production API base URL (e.g. `https://ledgr-api.onrender.com`).
 
 > Never place `SUPABASE_SERVICE_ROLE_KEY` in `apps/web` or any `VITE_*` variable.
@@ -25,8 +25,8 @@ This document covers the production architecture, environment configuration, Sup
 - `NODE_ENV=production`
 - `PORT=4000`
 - `SUPABASE_URL`: Production Supabase URL.
-- `SUPABASE_ANON_KEY`: Production anon key.
-- `SUPABASE_SERVICE_ROLE_KEY`: Production service-role key (used strictly by `apps/api/src/lib/admin.ts` for `/health` connectivity check).
+- `SUPABASE_ANON_KEY`: Public publishable key (`sb_publishable_...`, or legacy anon key).
+- `SUPABASE_SERVICE_ROLE_KEY`: Production Supabase secret key (`sb_secret_...`, or legacy service-role key; used strictly by `apps/api/src/lib/admin.ts` for `/health` connectivity check — never commit to Git or place in `apps/web`).
 - `CORS_ORIGINS`: Comma-separated allowed browser origins matching your Render web URL (e.g. `https://ledgr-web.onrender.com`).
 
 ## 3. Supabase Production Auth Settings
