@@ -15,10 +15,13 @@ let cachedWebEnv: WebEnv | null = null;
  * Validates web environment variables strictly, failing loudly with field-level details.
  */
 export function parseWebEnv(rawEnv: Record<string, unknown>): WebEnv {
+  const rawApiUrl = typeof rawEnv.VITE_API_URL === 'string' ? rawEnv.VITE_API_URL.trim() : '';
+  const normalizedApiUrl = rawApiUrl.replace(/\/+$/, '') || DEFAULT_API_URL;
+
   const parsed = WebEnvSchema.safeParse({
     VITE_SUPABASE_URL: rawEnv.VITE_SUPABASE_URL,
     VITE_SUPABASE_ANON_KEY: rawEnv.VITE_SUPABASE_ANON_KEY,
-    VITE_API_URL: rawEnv.VITE_API_URL || DEFAULT_API_URL,
+    VITE_API_URL: normalizedApiUrl,
   });
 
   if (!parsed.success) {

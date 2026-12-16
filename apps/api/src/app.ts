@@ -25,7 +25,7 @@ export interface AppOptions {
 function parseCorsAllowList(rawOrigins: string): string[] {
   return rawOrigins
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 }
 

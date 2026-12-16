@@ -22,7 +22,7 @@ services:
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false # Paste your Supabase sb_secret_... key securely in Render Dashboard
       - key: CORS_ORIGINS
-        sync: false # Set to your ledgr-web URL (e.g. https://ledgr-web.onrender.com)
+        value: https://ledgr-web-us6l.onrender.com,http://localhost:5173
 
   - type: web
     name: ledgr-web
@@ -35,7 +35,7 @@ services:
       - key: VITE_SUPABASE_ANON_KEY
         value: sb_publishable_bGd7qebbsKfNGK0GP8q9aw_zqnf-DF2
       - key: VITE_API_URL
-        sync: false # Set to your ledgr-api public URL (e.g. https://ledgr-api.onrender.com) and rebuild if changed
+        value: https://ledgr-api-z61h.onrender.com
     routes:
       - type: rewrite
         source: /*

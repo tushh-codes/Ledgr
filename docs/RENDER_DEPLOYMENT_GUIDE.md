@@ -147,8 +147,8 @@ Instead of Steps 2–3 manually:
 
 1. In Render Dashboard, click **New +** → **Blueprint**.
 2. Select the **`Ledgr`** repository (Render auto-detects `render.yaml`).
-3. Render prompts you only for the `sync: false` fields (`SUPABASE_SERVICE_ROLE_KEY` → paste your `sb_secret_...` key, `CORS_ORIGINS` → your `https://ledgr-web....onrender.com` URL, and `VITE_API_URL` → your `https://ledgr-api....onrender.com` URL).
-4. Once both services deploy cleanly, verify the exact assigned Render URLs match (`CORS_ORIGINS` on `ledgr-api` matches `ledgr-web`, and `VITE_API_URL` on `ledgr-web` matches `ledgr-api` — if you update `VITE_API_URL`, click **Manual Deploy → Clear build cache & deploy** on `ledgr-web`), then update Supabase Auth URLs per **Step 4**.
+3. Render prompts you only for `SUPABASE_SERVICE_ROLE_KEY` (paste your `sb_secret_...` key). `SUPABASE_URL`, `sb_publishable_...`, `CORS_ORIGINS` (`https://ledgr-web-us6l.onrender.com,http://localhost:5173`), and `VITE_API_URL` (`https://ledgr-api-z61h.onrender.com`) are already set in `render.yaml`.
+4. After syncing, confirm Supabase Auth **Site URL** (`https://ledgr-web-us6l.onrender.com`) and **Redirect URLs** (`https://ledgr-web-us6l.onrender.com/reset-password`) per **Step 4**.
 
 ---
 
