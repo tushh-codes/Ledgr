@@ -155,8 +155,10 @@ export function useTransactionsInfinite(
       if (filters.accountId) {
         query = query.eq('account_id', filters.accountId);
       }
-      if (filters.categoryId) {
-        query = query.eq('category_id', filters.categoryId);
+      if (filters.categoryIds.length === 1 && filters.categoryIds[0]) {
+        query = query.eq('category_id', filters.categoryIds[0]);
+      } else if (filters.categoryIds.length > 1) {
+        query = query.in('category_id', filters.categoryIds);
       }
       if (filters.partyId) {
         query = query.eq('party_id', filters.partyId);

@@ -484,7 +484,16 @@ export async function fetchTransactionsExportDataset(
     if (queryParams.from) q = q.gte('txn_date', queryParams.from);
     if (queryParams.to) q = q.lte('txn_date', queryParams.to);
     if (queryParams.accountId) q = q.eq('account_id', queryParams.accountId);
-    if (queryParams.categoryId) q = q.eq('category_id', queryParams.categoryId);
+    const effectiveCategoryIds = queryParams.categoryIds?.length
+      ? queryParams.categoryIds
+      : queryParams.categoryId
+        ? [queryParams.categoryId]
+        : [];
+    if (effectiveCategoryIds.length === 1 && effectiveCategoryIds[0]) {
+      q = q.eq('category_id', effectiveCategoryIds[0]);
+    } else if (effectiveCategoryIds.length > 1) {
+      q = q.in('category_id', effectiveCategoryIds);
+    }
     if (queryParams.direction) q = q.eq('direction', queryParams.direction);
     if (!queryParams.includeVoided) q = q.eq('status', 'active');
 

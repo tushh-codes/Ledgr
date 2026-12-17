@@ -37,6 +37,7 @@ function makeQueryChain(result: { data: unknown; error: unknown }) {
   const chain: Record<string, unknown> = {
     select: vi.fn(() => chain),
     eq: vi.fn(() => chain),
+    in: vi.fn(() => chain),
     gte: vi.fn(() => chain),
     lte: vi.fn(() => chain),
     lt: vi.fn(() => chain),
@@ -536,5 +537,26 @@ describe('Exports & Reports API + builders (deep unit & integration)', () => {
     expect((await buildPartyStatementPdfBuffer(settledParty)).subarray(0, 5).toString()).toBe(
       '%PDF-',
     );
+  });
+
+  it('filters transactions export query with multiple categoryIds via .in() and validates UUIDs', async () => {
+    const catChain = makeQueryChain({ data: [], error: null });
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'workspaces') {
+        return makeQueryChain({ data: { name: 'Multi Cat Shop' }, error: null });
+      }
+      if (table === 'transactions') {
+        return catChain;
+      }
+      return makeQueryChain({ data: [], error: null });
+    });
+
+    await fetchTransactionsExportDataset({ from: mockFrom } as never, WORKSPACE_ID, {
+      format: 'xlsx',
+      includeVoided: false,
+      categoryIds: [ACCOUNT_ID, PARTY_ID],
+    });
+
+    expect(catChain.in).toHaveBeenCalledWith('category_id', [ACCOUNT_ID, PARTY_ID]);
   });
 });

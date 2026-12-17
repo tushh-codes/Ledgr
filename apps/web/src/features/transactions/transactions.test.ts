@@ -31,13 +31,13 @@ const makeTxn = (overrides: Partial<TransactionRecord>): TransactionRecord => ({
 });
 
 describe('transactions helpers', () => {
-  it('round-trips all URL filter params including custom date, party, search, direction, and voided', () => {
+  it('round-trips all URL filter params including custom date, multiple categories, party, search, direction, and voided', () => {
     const params = buildTransactionSearchParams({
       preset: 'custom',
       from: '2026-12-01',
       to: '2026-12-16',
       accountId: 'acc-1',
-      categoryId: 'cat-2',
+      categoryIds: ['cat-2', 'cat-5'],
       partyId: 'party-1',
       direction: 'out',
       search: '  tea snacks  ',
@@ -49,11 +49,16 @@ describe('transactions helpers', () => {
     expect(parsed.from).toBe('2026-12-01');
     expect(parsed.to).toBe('2026-12-16');
     expect(parsed.accountId).toBe('acc-1');
-    expect(parsed.categoryId).toBe('cat-2');
+    expect(parsed.categoryIds).toEqual(['cat-2', 'cat-5']);
     expect(parsed.partyId).toBe('party-1');
     expect(parsed.direction).toBe('out');
     expect(parsed.search).toBe('tea snacks');
     expect(parsed.includeVoided).toBe(true);
+
+    // Backward-compatible fallback for legacy single categoryId links
+    expect(parseTransactionFilters(new URLSearchParams('categoryId=cat-9')).categoryIds).toEqual([
+      'cat-9',
+    ]);
   });
 
   it('sanitizes invalid URL query params to safe defaults', () => {

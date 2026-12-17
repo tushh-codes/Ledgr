@@ -121,6 +121,20 @@ export const ExportTransactionsQuerySchema = z.object({
   to: IsoDateSchema.optional(),
   accountId: UuidSchema.optional(),
   categoryId: UuidSchema.optional(),
+  categoryIds: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((value) => {
+      if (!value) {
+        return undefined;
+      }
+      const raw = Array.isArray(value)
+        ? value.flatMap((entry) => entry.split(','))
+        : value.split(',');
+      const cleaned = Array.from(new Set(raw.map((item) => item.trim()).filter(Boolean)));
+      return cleaned.length > 0 ? cleaned : undefined;
+    })
+    .pipe(z.array(UuidSchema).optional()),
   direction: z.enum(TXN_DIRECTIONS).optional(),
   includeVoided: z
     .enum(['true', 'false'])

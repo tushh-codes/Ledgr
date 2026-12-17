@@ -388,6 +388,16 @@ describe('@ledgr/shared ledger, party, and import schemas', () => {
       expect(exp.data.format).toBe('xlsx');
       expect(exp.data.includeVoided).toBe(true);
     }
+    const multiCatExp = ExportTransactionsQuerySchema.safeParse({
+      categoryIds: `${UUID_1}, ${UUID_2},${UUID_1}`,
+    });
+    expect(multiCatExp.success).toBe(true);
+    if (multiCatExp.success) {
+      expect(multiCatExp.data.categoryIds).toEqual([UUID_1, UUID_2]);
+    }
+    expect(ExportTransactionsQuerySchema.safeParse({ categoryIds: ['not-a-uuid'] }).success).toBe(
+      false,
+    );
     expect(ExportTransactionsQuerySchema.safeParse({ format: 'csv' }).success).toBe(false);
     expect(DayBookReportQuerySchema.safeParse({ date: 'invalid' }).success).toBe(false);
 

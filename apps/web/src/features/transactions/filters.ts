@@ -7,7 +7,7 @@ export interface TransactionFilterState {
   from: string;
   to: string;
   accountId: string;
-  categoryId: string;
+  categoryIds: string[];
   partyId: string;
   direction: '' | TxnDirection;
   search: string;
@@ -57,7 +57,7 @@ export function getDefaultTransactionFilters(
     from,
     to,
     accountId: '',
-    categoryId: '',
+    categoryIds: [],
     partyId: '',
     direction: '',
     search: '',
@@ -91,12 +91,25 @@ export function parseTransactionFilters(
   const direction: '' | TxnDirection =
     rawDir && TXN_DIRECTIONS.includes(rawDir as TxnDirection) ? (rawDir as TxnDirection) : '';
 
+  const multiCategoryParams = params
+    .getAll('categoryIds')
+    .flatMap((entry) => entry.split(','))
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const legacyCategoryId = (params.get('categoryId') ?? '').trim();
+  const categoryIds =
+    multiCategoryParams.length > 0
+      ? Array.from(new Set(multiCategoryParams))
+      : legacyCategoryId
+        ? [legacyCategoryId]
+        : [];
+
   return {
     preset,
     from,
     to,
     accountId: params.get('accountId') ?? '',
-    categoryId: params.get('categoryId') ?? '',
+    categoryIds,
     partyId: params.get('partyId') ?? '',
     direction,
     search: params.get('q') ?? '',
@@ -117,7 +130,9 @@ export function buildTransactionSearchParams(state: TransactionFilterState): URL
     if (state.to) params.set('to', state.to);
   }
   if (state.accountId) params.set('accountId', state.accountId);
-  if (state.categoryId) params.set('categoryId', state.categoryId);
+  if (state.categoryIds.length > 0) {
+    params.set('categoryIds', state.categoryIds.join(','));
+  }
   if (state.partyId) params.set('partyId', state.partyId);
   if (state.direction) params.set('direction', state.direction);
   if (state.search.trim()) params.set('q', state.search.trim());

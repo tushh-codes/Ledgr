@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,12 +37,20 @@ const USER_ID = '22222222-2222-4222-8222-222222222222';
 const CASH_ID = '33333333-3333-4333-8333-333333333333';
 const TXN_1 = '44444444-4444-4444-8444-444444444444';
 const TXN_2 = '55555555-5555-4555-8555-555555555555';
+const CAT_SALES = '66666666-6666-4666-8666-666666666666';
+const CAT_RENT = '77777777-7777-4777-8777-777777777777';
 const TODAY = getTodayKolkata();
+
+const mockInCalls: unknown[][] = [];
 
 function makeChain(result: { data: unknown; error: unknown }) {
   const chain: Record<string, unknown> = {
     select: vi.fn(() => chain),
     eq: vi.fn(() => chain),
+    in: vi.fn((...args: unknown[]) => {
+      mockInCalls.push(args);
+      return chain;
+    }),
     gte: vi.fn(() => chain),
     lte: vi.fn(() => chain),
     ilike: vi.fn(() => chain),
@@ -123,6 +131,29 @@ function setupStandardTables() {
         error: null,
       });
     }
+    if (table === 'categories') {
+      return makeChain({
+        data: [
+          {
+            id: CAT_SALES,
+            workspace_id: WORKSPACE_ID,
+            name: 'Sales',
+            kind: 'income',
+            is_active: true,
+            sort_order: 1,
+          },
+          {
+            id: CAT_RENT,
+            workspace_id: WORKSPACE_ID,
+            name: 'Shop Rent',
+            kind: 'expense',
+            is_active: true,
+            sort_order: 2,
+          },
+        ],
+        error: null,
+      });
+    }
     if (table === 'daily_closings') {
       return makeChain({ data: { id: 'closing-1' }, error: null });
     }
@@ -191,6 +222,7 @@ function renderTransactionsPage() {
 describe('TransactionsPage batch deletion and date filters', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockInCalls.length = 0;
     setupStandardTables();
   });
 
@@ -261,6 +293,25 @@ describe('TransactionsPage batch deletion and date filters', () => {
         p_account_id: undefined,
       });
       expect(mockToastSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it('supports selecting multiple categories and sends .in() query filter cleanly', async () => {
+    renderTransactionsPage();
+
+    expect(await screen.findByText('Morning sale')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^category$/i }));
+    const listbox = screen.getByRole('listbox', { name: /^category$/i });
+    fireEvent.click(within(listbox).getByRole('checkbox', { name: /sales/i }));
+    fireEvent.click(within(listbox).getByRole('checkbox', { name: /shop rent/i }));
+
+    expect(screen.getByRole('button', { name: /^category$/i })).toHaveTextContent(
+      'Category: 2 selected',
+    );
+
+    await waitFor(() => {
+      expect(mockInCalls).toContainEqual(['category_id', [CAT_SALES, CAT_RENT]]);
     });
   });
 });

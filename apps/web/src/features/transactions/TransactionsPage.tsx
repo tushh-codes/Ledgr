@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { DateRangeFilter } from '@/components/shared/DateRangeFilter';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyText } from '@/components/shared/MoneyText';
+import { MultiSelectFilter, type MultiSelectOption } from '@/components/shared/MultiSelectFilter';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -165,7 +166,7 @@ export function TransactionsPage() {
       if (filters.from) qs.set('from', filters.from);
       if (filters.to) qs.set('to', filters.to);
       if (filters.accountId) qs.set('accountId', filters.accountId);
-      if (filters.categoryId) qs.set('categoryId', filters.categoryId);
+      if (filters.categoryIds.length > 0) qs.set('categoryIds', filters.categoryIds.join(','));
       if (filters.direction) qs.set('direction', filters.direction);
       if (filters.includeVoided) qs.set('includeVoided', 'true');
 
@@ -284,7 +285,7 @@ export function TransactionsPage() {
               </label>
 
               {filters.accountId ||
-              filters.categoryId ||
+              filters.categoryIds.length > 0 ||
               filters.partyId ||
               filters.direction ||
               filters.search ||
@@ -337,19 +338,26 @@ export function TransactionsPage() {
               ))}
             </Select>
 
-            <Select
+            <MultiSelectFilter
               containerClassName="lg:col-span-2"
-              aria-label={t('transactions.categoryLabel')}
-              value={filters.categoryId}
-              onChange={(e) => updateFilters({ categoryId: e.target.value })}
-            >
-              <option value="">{`${t('transactions.categoryLabel')}: ${t('common.all')}`}</option>
-              {(categoriesQuery.data ?? []).map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </Select>
+              label={t('transactions.categoryLabel')}
+              allLabel={t('common.all')}
+              selectedSummaryLabel={t('transactions.categoryMultiSelected', {
+                count: filters.categoryIds.length,
+              })}
+              options={(categoriesQuery.data ?? []).map((cat): MultiSelectOption => ({
+                value: cat.id,
+                label: cat.name,
+                badgeText: t(`categories.${cat.kind}Tab`),
+                badgeVariant: cat.kind === 'income' ? 'in' : 'out',
+              }))}
+              selectedValues={filters.categoryIds}
+              onChange={(nextCategoryIds) => updateFilters({ categoryIds: nextCategoryIds })}
+              searchPlaceholder={t('transactions.filterCategoriesPlaceholder')}
+              selectAllLabel={t('transactions.selectAllCategories')}
+              clearLabel={t('transactions.clearCategories')}
+              emptyLabel={t('transactions.noMatchingCategories')}
+            />
 
             <Select
               containerClassName="lg:col-span-2"
