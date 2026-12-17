@@ -74,8 +74,19 @@ export function parseTransactionFilters(
     rawPreset && DATE_RANGE_PRESETS.includes(rawPreset) ? rawPreset : 'this_month';
 
   const resolved = resolveDateRangePreset(preset, fyStartMonth);
-  const from = preset === 'custom' ? (params.get('from') ?? resolved.from) : resolved.from;
-  const to = preset === 'custom' ? (params.get('to') ?? resolved.to) : resolved.to;
+  const singleDate = params.get('date') ?? params.get('from') ?? resolved.from;
+  const from =
+    preset === 'single_day'
+      ? singleDate
+      : preset === 'custom'
+        ? (params.get('from') ?? resolved.from)
+        : resolved.from;
+  const to =
+    preset === 'single_day'
+      ? singleDate
+      : preset === 'custom'
+        ? (params.get('to') ?? resolved.to)
+        : resolved.to;
   const rawDir = params.get('direction');
   const direction: '' | TxnDirection =
     rawDir && TXN_DIRECTIONS.includes(rawDir as TxnDirection) ? (rawDir as TxnDirection) : '';
@@ -97,6 +108,9 @@ export function buildTransactionSearchParams(state: TransactionFilterState): URL
   const params = new URLSearchParams();
   if (state.preset !== 'this_month') {
     params.set('preset', state.preset);
+  }
+  if (state.preset === 'single_day' && state.from) {
+    params.set('date', state.from);
   }
   if (state.preset === 'custom') {
     if (state.from) params.set('from', state.from);

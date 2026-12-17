@@ -1,8 +1,11 @@
 import type {
   AccountKind,
+  BulkVoidTransactionsInput,
   CreateTransactionInput,
   CreateTransferInput,
+  ResetWorkspaceDataInput,
   UpdateTransactionInput,
+  VoidTransactionsByDateInput,
 } from '@ledgr/shared';
 import {
   useInfiniteQuery,
@@ -100,6 +103,7 @@ export async function invalidateLedgerQueries(
     QUERY_KEYS.PARTIES(workspaceId),
     QUERY_KEYS.PARTY_ENTRIES_PREFIX(workspaceId),
     QUERY_KEYS.AUDIT_LOG_PREFIX(workspaceId),
+    QUERY_KEYS.IMPORT_BATCHES(workspaceId),
   ];
 
   await Promise.all(
@@ -287,6 +291,99 @@ export function useVoidTransaction(workspaceId: string | undefined) {
     onSuccess: async () => {
       if (workspaceId) {
         await invalidateLedgerQueries(queryClient, workspaceId);
+      }
+    },
+  });
+}
+
+export function useBulkVoidTransactions(workspaceId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: BulkVoidTransactionsInput): Promise<number> => {
+      if (!workspaceId) {
+        throw new Error('Workspace context required');
+      }
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase.rpc('bulk_void_transactions', {
+        p_workspace_id: workspaceId,
+        p_transaction_ids: input.transactionIds,
+        p_reason: input.reason,
+      });
+
+      if (error) {
+        throw error;
+      }
+      return data ?? 0;
+    },
+    onSuccess: async () => {
+      if (workspaceId) {
+        await invalidateLedgerQueries(queryClient, workspaceId);
+      }
+    },
+  });
+}
+
+export function useVoidTransactionsByDate(workspaceId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: VoidTransactionsByDateInput): Promise<number> => {
+      if (!workspaceId) {
+        throw new Error('Workspace context required');
+      }
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase.rpc('void_transactions_by_date', {
+        p_workspace_id: workspaceId,
+        p_txn_date: input.txnDate,
+        p_reason: input.reason,
+        p_account_id: input.accountId ?? undefined,
+      });
+
+      if (error) {
+        throw error;
+      }
+      return data ?? 0;
+    },
+    onSuccess: async () => {
+      if (workspaceId) {
+        await invalidateLedgerQueries(queryClient, workspaceId);
+      }
+    },
+  });
+}
+
+export function useResetWorkspaceData(workspaceId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: ResetWorkspaceDataInput) => {
+      if (!workspaceId) {
+        throw new Error('Workspace context required');
+      }
+      const supabase = getSupabaseClient();
+      const { data, error } = await supabase.rpc('reset_workspace_data', {
+        p_workspace_id: workspaceId,
+        p_confirmation_name: input.confirmationName,
+        p_reset_opening_balances: input.resetOpeningBalances,
+      });
+
+      if (error) {
+        throw error;
+      }
+      return data as {
+        voided_transactions?: number;
+        voided_party_entries?: number;
+        reopened_days?: number;
+      } | null;
+    },
+    onSuccess: async () => {
+      if (workspaceId) {
+        await invalidateLedgerQueries(queryClient, workspaceId);
+        await queryClient.invalidateQueries({
+          queryKey: [QUERY_KEYS.WORKSPACE, workspaceId],
+          refetchType: 'all',
+        });
       }
     },
   });

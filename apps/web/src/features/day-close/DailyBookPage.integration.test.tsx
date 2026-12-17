@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext } from '@/features/auth/auth-context';
+import { QuickAddContext } from '@/features/transactions/quick-add-context';
 import { WorkspaceContext } from '@/features/workspace/workspace-context';
 import i18n from '@/lib/i18n';
 import { DailyBookPage } from './DailyBookPage';
@@ -89,7 +90,9 @@ function renderDailyBook() {
                 setActiveWorkspaceId: vi.fn(),
               }}
             >
-              <DailyBookPage />
+              <QuickAddContext.Provider value={{ openQuickAdd: vi.fn() }}>
+                <DailyBookPage />
+              </QuickAddContext.Provider>
             </WorkspaceContext.Provider>
           </AuthContext.Provider>
         </MemoryRouter>
@@ -158,6 +161,10 @@ describe('DailyBookPage UI Integration', () => {
     });
 
     renderDailyBook();
+
+    expect(await screen.findByText(/money with you at day end/i)).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: /count & lock day/i }));
 
     expect(await screen.findByText(/expected closing is negative/i)).toBeInTheDocument();
     expect(screen.getByText(/excess of ₹250\.00/i)).toBeInTheDocument();
@@ -230,6 +237,8 @@ describe('DailyBookPage UI Integration', () => {
     });
 
     renderDailyBook();
+
+    fireEvent.click(await screen.findByRole('button', { name: /count & lock day/i }));
 
     const countNotesBtn = await screen.findByRole('button', { name: /count notes/i });
     fireEvent.click(countNotesBtn);

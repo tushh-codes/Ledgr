@@ -65,6 +65,25 @@ export const VoidTransactionSchema = z.object({
 });
 export type VoidTransactionInput = z.infer<typeof VoidTransactionSchema>;
 
+export const BulkVoidTransactionsSchema = z.object({
+  transactionIds: z.array(UuidSchema).min(1),
+  reason: VoidReasonSchema,
+});
+export type BulkVoidTransactionsInput = z.infer<typeof BulkVoidTransactionsSchema>;
+
+export const VoidTransactionsByDateSchema = z.object({
+  txnDate: IsoDateSchema,
+  accountId: UuidSchema.nullable().optional(),
+  reason: VoidReasonSchema,
+});
+export type VoidTransactionsByDateInput = z.infer<typeof VoidTransactionsByDateSchema>;
+
+export const ResetWorkspaceDataSchema = z.object({
+  confirmationName: ShortNameSchema,
+  resetOpeningBalances: z.boolean().default(true),
+});
+export type ResetWorkspaceDataInput = z.infer<typeof ResetWorkspaceDataSchema>;
+
 export const CreateTransferSchema = z
   .object({
     fromAccountId: UuidSchema,

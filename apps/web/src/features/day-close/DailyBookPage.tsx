@@ -1,13 +1,17 @@
+import { useSearchParams } from 'react-router-dom';
 import { CloseDaySchema, ReopenDaySchema, type ExportFormat } from '@ledgr/shared';
 import {
   AlertTriangle,
   BookOpenCheck,
   Calculator,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Lock,
+  Plus,
   Unlock,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -31,6 +35,7 @@ import {
   UI_LIMITS,
 } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
+import { useQuickAdd } from '@/features/transactions/quick-add-context';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { formatDisplayDate, getTodayKolkata, shiftIsoDate } from '@/lib/date';
@@ -50,11 +55,28 @@ import {
 
 export function DailyBookPage() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { activeWorkspace } = useWorkspace();
-  const { role, canCloseDay, canReopenDay, canExportReports } = usePermissions();
+  const { role, canAddTransaction, canCloseDay, canReopenDay, canExportReports } = usePermissions();
+  const { openQuickAdd } = useQuickAdd();
   const workspaceId = activeWorkspace?.workspaceId;
 
-  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKolkata());
+  const today = getTodayKolkata();
+  const paramDate = searchParams.get('date');
+  const selectedDate = paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) ? paramDate : today;
+
+  function setSelectedDate(next: string | ((prev: string) => string)) {
+    const resolvedDate = typeof next === 'function' ? next(selectedDate) : next;
+    const nextParams = new URLSearchParams(searchParams);
+    if (resolvedDate === today) {
+      nextParams.delete('date');
+    } else {
+      nextParams.set('date', resolvedDate);
+    }
+    setSearchParams(nextParams, { replace: true });
+  }
+
+  const [expandedLockFor, setExpandedLockFor] = useState<string | null>(null);
   const [countedDrafts, setCountedDrafts] = useState<Record<string, number | null>>({});
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [denomOpenFor, setDenomOpenFor] = useState<string | null>(null);
@@ -75,7 +97,6 @@ export function DailyBookPage() {
   const accountRows = dailyQuery.data?.accountRows ?? [];
   const entries = dailyQuery.data?.entries ?? [];
   const closedAccounts = accountRows.filter((row) => row.closing?.is_closed);
-  const today = getTodayKolkata();
   const totals = accountRows.reduce(
     (acc, row) => ({
       openingPaise: acc.openingPaise + row.openingPaise,
@@ -246,26 +267,30 @@ export function DailyBookPage() {
       ) : null}
 
       {accountRows.length > 0 ? (
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div>
-                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.totalOpening')}</p>
-                <MoneyText paise={totals.openingPaise} className="mt-0.5 text-base font-bold" />
+        <Card className="border-[var(--accent)]/30 bg-gradient-to-br from-[var(--surface)] to-[var(--surface-muted)]/60">
+          <CardContent className="space-y-5 p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold tracking-wide text-[var(--accent)] uppercase">
+                  {t('dailyBook.heroMoneyWithYou')}
+                </p>
+                <MoneyText
+                  paise={totals.expectedPaise}
+                  className="text-3xl font-bold tracking-tight sm:text-4xl"
+                />
+                <p className="text-xs text-[var(--text-muted)]">
+                  {t('dailyBook.heroSubtitle', { date: formatDisplayDate(selectedDate) })}
+                </p>
               </div>
-              <div>
-                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.netDayFlow')}</p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-semibold tabular-nums">
-                  <span className="text-[var(--in)]">+{formatPaise(totals.inPaise)}</span>
-                  <span className="text-[var(--out)]">-{formatPaise(totals.outPaise)}</span>
-                </div>
-              </div>
-              <div>
-                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.totalExpected')}</p>
-                <MoneyText paise={totals.expectedPaise} className="mt-0.5 text-base font-bold" />
-              </div>
-              <div className="flex items-center sm:justify-end">
-                <Badge variant={closedAccounts.length === accountRows.length ? 'in' : 'accent'}>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {canAddTransaction ? (
+                  <Button size="sm" onClick={openQuickAdd}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('dailyBook.addEntryForDay')}</span>
+                  </Button>
+                ) : null}
+                <Badge variant={closedAccounts.length === accountRows.length ? 'in' : 'neutral'}>
                   {t('dailyBook.accountsClosedCount', {
                     closed: closedAccounts.length,
                     total: accountRows.length,
@@ -273,11 +298,38 @@ export function DailyBookPage() {
                 </Badge>
               </div>
             </div>
-            {closedAccounts.length < accountRows.length ? (
-              <p className="border-t border-[var(--border)] pt-2.5 text-xs text-[var(--text-muted)]">
-                {t('dailyBook.dayHelperTip')}
-              </p>
-            ) : null}
+
+            <div className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-4">
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.startedWith')}</p>
+                <MoneyText paise={totals.openingPaise} className="mt-1 text-base font-bold" />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.cameIn')}</p>
+                <MoneyText
+                  paise={totals.inPaise}
+                  direction="in"
+                  className="mt-1 text-base font-bold"
+                />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--text-muted)]">{t('dailyBook.wentOut')}</p>
+                <MoneyText
+                  paise={totals.outPaise}
+                  direction="out"
+                  className="mt-1 text-base font-bold"
+                />
+              </div>
+              <div className="border-t border-[var(--border)] pt-2 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+                <p className="text-xs font-medium text-[var(--text-muted)]">
+                  {t('dailyBook.closingAtDayEnd')}
+                </p>
+                <MoneyText
+                  paise={totals.expectedPaise}
+                  className="mt-1 text-base font-bold text-[var(--accent)]"
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
       ) : null}
@@ -305,6 +357,7 @@ export function DailyBookPage() {
           ) : (
             accountRows.map((row) => {
               const isClosed = Boolean(row.closing?.is_closed);
+              const isExpanded = expandedLockFor === row.accountId;
               const draftKey = `${row.accountId}:${selectedDate}`;
               const draftCounted = countedDrafts[draftKey];
               const countedValue = isClosed
@@ -319,48 +372,48 @@ export function DailyBookPage() {
 
               return (
                 <Card key={row.accountId}>
-                  <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+                  <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
                     <div className="flex items-center gap-2">
                       <CardTitle>{row.accountName}</CardTitle>
                       <Badge variant="neutral">{t(`accounts.kinds.${row.accountKind}`)}</Badge>
                     </div>
-                    <Badge variant={isClosed ? 'accent' : 'neutral'}>
-                      {isClosed ? (
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                      ) : (
-                        <Unlock className="h-3 w-3" aria-hidden="true" />
-                      )}
-                      <span>
-                        {isClosed ? t('dailyBook.closedBadge') : t('dailyBook.openBadge')}
-                      </span>
-                    </Badge>
+                    <div className="flex items-center gap-2.5">
+                      <MoneyText
+                        paise={row.expectedClosingPaise}
+                        className="text-base font-bold text-[var(--text)] sm:text-lg"
+                      />
+                      <Badge variant={isClosed ? 'accent' : 'neutral'}>
+                        {isClosed ? (
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                        ) : (
+                          <Unlock className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>
+                          {isClosed ? t('dailyBook.closedBadge') : t('dailyBook.openBadge')}
+                        </span>
+                      </Badge>
+                    </div>
                   </CardHeader>
 
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3 rounded-xl bg-[var(--surface-muted)]/60 p-3 sm:grid-cols-4">
+                  <CardContent className="space-y-3">
+                    <div className="grid grid-cols-3 gap-3 rounded-xl bg-[var(--surface-muted)]/60 p-3">
                       <div>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          {t('dailyBook.opening')}
+                          {t('dailyBook.startedWith')}
                         </p>
                         <MoneyText paise={row.openingPaise} className="text-sm" />
                       </div>
                       <div>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          {t('dailyBook.totalIn')}
+                          {t('dailyBook.cameIn')}
                         </p>
                         <MoneyText paise={row.inPaise} direction="in" className="text-sm" />
                       </div>
                       <div>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          {t('dailyBook.totalOut')}
+                          {t('dailyBook.wentOut')}
                         </p>
                         <MoneyText paise={row.outPaise} direction="out" className="text-sm" />
-                      </div>
-                      <div>
-                        <p className="text-[11px] text-[var(--text-muted)]">
-                          {t('dailyBook.expectedClosing')}
-                        </p>
-                        <MoneyText paise={row.expectedClosingPaise} className="text-sm" />
                       </div>
                     </div>
 
@@ -411,197 +464,234 @@ export function DailyBookPage() {
                         ) : null}
                       </div>
                     ) : canCloseDay ? (
-                      <div className="space-y-3 rounded-xl border border-[var(--border)] p-3.5">
-                        {row.expectedClosingPaise < 0 ? (
-                          <div className="flex items-start gap-2 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning)]">
-                            <AlertTriangle
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {t('dailyBook.negativeExpectedNotice', {
-                                expected: formatPaise(row.expectedClosingPaise),
-                              })}
-                            </span>
-                          </div>
-                        ) : null}
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <div className="space-y-1.5">
-                            <AmountInput
-                              key={`${row.accountId}-${selectedDate}-${calcApplySeq}`}
-                              label={
-                                row.accountKind === 'cash'
-                                  ? t('dailyBook.countedCashLabel')
-                                  : t('dailyBook.countedDigitalLabel')
-                              }
-                              valuePaise={countedValue}
-                              onPaiseChange={(paise) =>
-                                setCountedDrafts((prev) => ({
-                                  ...prev,
-                                  [draftKey]: paise,
-                                }))
-                              }
-                            />
-                            {row.accountKind !== 'cash' ? (
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                                <span>{t('dailyBook.digitalBalanceHint')}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setCountedDrafts((prev) => ({
-                                      ...prev,
-                                      [draftKey]: getDefaultCountedPaise(row.expectedClosingPaise),
-                                    }));
-                                    setCalcApplySeq((s) => s + 1);
-                                  }}
-                                  className="font-medium text-[var(--accent)] hover:underline"
-                                >
-                                  {t('dailyBook.useExpectedButton')}
-                                </button>
-                              </div>
-                            ) : null}
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor={`close-note-${row.accountId}`}
-                              className="block text-sm font-medium"
-                            >
-                              {t('transactions.noteLabel')}
-                            </label>
-                            <Input
-                              id={`close-note-${row.accountId}`}
-                              value={noteDrafts[draftKey] ?? ''}
-                              onChange={(e) =>
-                                setNoteDrafts((prev) => ({
-                                  ...prev,
-                                  [draftKey]: e.target.value,
-                                }))
-                              }
-                              placeholder={t('transactions.notePlaceholder')}
-                            />
-                          </div>
-                        </div>
-
-                        {row.accountKind === 'cash' ? (
-                          <div className="space-y-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                setDenomOpenFor((prev) =>
-                                  prev === row.accountId ? null : row.accountId,
-                                )
-                              }
-                            >
-                              <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>{t('dailyBook.countNotesButton')}</span>
-                            </Button>
-
-                            {denomOpenFor === row.accountId
-                              ? (() => {
-                                  const counts = denomCounts[row.accountId] ?? {};
-                                  const calcPaise = INR_DENOMINATIONS.reduce(
-                                    (sum, noteVal) =>
-                                      sum + (counts[noteVal] ?? 0) * noteVal * PAISE_PER_RUPEE,
-                                    0,
-                                  );
-                                  return (
-                                    <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/50 p-3">
-                                      <p className="text-xs font-semibold text-[var(--text)]">
-                                        {t('dailyBook.cashCalculatorTitle')}
-                                      </p>
-                                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                                        {INR_DENOMINATIONS.map((denom) => (
-                                          <label
-                                            key={denom}
-                                            className="flex items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-xs"
-                                          >
-                                            <span className="font-semibold tabular-nums">
-                                              {`${CURRENCY_SYMBOL}${denom}`}
-                                            </span>
-                                            <input
-                                              type="number"
-                                              min={0}
-                                              inputMode="numeric"
-                                              value={counts[denom] ?? ''}
-                                              onChange={(e) => {
-                                                const qty = Math.max(
-                                                  0,
-                                                  Math.floor(Number(e.target.value) || 0),
-                                                );
-                                                setDenomCounts((prev) => ({
-                                                  ...prev,
-                                                  [row.accountId]: {
-                                                    ...(prev[row.accountId] ?? {}),
-                                                    [denom]: qty,
-                                                  },
-                                                }));
-                                              }}
-                                              className="w-12 bg-transparent text-right tabular-nums focus:outline-none"
-                                              aria-label={`${CURRENCY_SYMBOL}${denom} notes`}
-                                            />
-                                          </label>
-                                        ))}
-                                      </div>
-                                      <div className="flex items-center justify-end gap-2">
-                                        <Button
-                                          size="sm"
-                                          variant="secondary"
-                                          onClick={() => {
-                                            setCountedDrafts((prev) => ({
-                                              ...prev,
-                                              [draftKey]: calcPaise,
-                                            }));
-                                            setCalcApplySeq((s) => s + 1);
-                                            setDenomOpenFor(null);
-                                          }}
-                                        >
-                                          {t('dailyBook.applyCount', {
-                                            amount: formatPaise(calcPaise),
-                                          })}
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  );
-                                })()
-                              : null}
-                          </div>
-                        ) : null}
-
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                            {isBalanced ? (
-                              <span className="inline-flex items-center gap-1 text-[var(--in)]">
-                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                                {t('dailyBook.balanced')}
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[var(--warning)]">
-                                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                                {difference < 0
-                                  ? t('dailyBook.shortage', {
-                                      amount: formatPaise(Math.abs(difference)),
-                                    })
-                                  : t('dailyBook.excess', { amount: formatPaise(difference) })}
-                              </span>
-                            )}
-                          </div>
-
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs text-[var(--text-muted)]">
+                            {t('dailyBook.closingAtDayEnd')}:{' '}
+                            <strong className="text-[var(--text)] tabular-nums">
+                              {formatPaise(row.expectedClosingPaise)}
+                            </strong>
+                          </span>
                           <Button
+                            type="button"
+                            variant="outline"
                             size="sm"
-                            disabled={closeMutation.isPending}
-                            onClick={() => void handleCloseDay(row)}
+                            onClick={() =>
+                              setExpandedLockFor((prev) =>
+                                prev === row.accountId ? null : row.accountId,
+                              )
+                            }
                           >
-                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>
-                              {closeMutation.isPending
-                                ? t('dailyBook.closingDay')
-                                : t('dailyBook.closeDayButton')}
-                            </span>
+                            {isExpanded ? (
+                              <>
+                                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{t('dailyBook.hideCheckPanel')}</span>
+                              </>
+                            ) : (
+                              <>
+                                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{t('dailyBook.verifyAndLockButton')}</span>
+                              </>
+                            )}
                           </Button>
                         </div>
+
+                        {isExpanded ? (
+                          <div className="space-y-3 rounded-xl border border-[var(--border)] p-3.5">
+                            {row.expectedClosingPaise < 0 ? (
+                              <div className="flex items-start gap-2 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning-bg)] px-3 py-2 text-xs text-[var(--warning)]">
+                                <AlertTriangle
+                                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  {t('dailyBook.negativeExpectedNotice', {
+                                    expected: formatPaise(row.expectedClosingPaise),
+                                  })}
+                                </span>
+                              </div>
+                            ) : null}
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="space-y-1.5">
+                                <AmountInput
+                                  key={`${row.accountId}-${selectedDate}-${calcApplySeq}`}
+                                  label={
+                                    row.accountKind === 'cash'
+                                      ? t('dailyBook.countedCashLabel')
+                                      : t('dailyBook.countedDigitalLabel')
+                                  }
+                                  valuePaise={countedValue}
+                                  onPaiseChange={(paise) =>
+                                    setCountedDrafts((prev) => ({
+                                      ...prev,
+                                      [draftKey]: paise,
+                                    }))
+                                  }
+                                />
+                                {row.accountKind !== 'cash' ? (
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                                    <span>{t('dailyBook.digitalBalanceHint')}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCountedDrafts((prev) => ({
+                                          ...prev,
+                                          [draftKey]: getDefaultCountedPaise(
+                                            row.expectedClosingPaise,
+                                          ),
+                                        }));
+                                        setCalcApplySeq((s) => s + 1);
+                                      }}
+                                      className="font-medium text-[var(--accent)] hover:underline"
+                                    >
+                                      {t('dailyBook.useExpectedButton')}
+                                    </button>
+                                  </div>
+                                ) : null}
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <label
+                                  htmlFor={`close-note-${row.accountId}`}
+                                  className="block text-sm font-medium"
+                                >
+                                  {t('transactions.noteLabel')}
+                                </label>
+                                <Input
+                                  id={`close-note-${row.accountId}`}
+                                  value={noteDrafts[draftKey] ?? ''}
+                                  onChange={(e) =>
+                                    setNoteDrafts((prev) => ({
+                                      ...prev,
+                                      [draftKey]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder={t('transactions.notePlaceholder')}
+                                />
+                              </div>
+                            </div>
+
+                            {row.accountKind === 'cash' ? (
+                              <div className="space-y-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    setDenomOpenFor((prev) =>
+                                      prev === row.accountId ? null : row.accountId,
+                                    )
+                                  }
+                                >
+                                  <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{t('dailyBook.countNotesButton')}</span>
+                                </Button>
+
+                                {denomOpenFor === row.accountId
+                                  ? (() => {
+                                      const counts = denomCounts[row.accountId] ?? {};
+                                      const calcPaise = INR_DENOMINATIONS.reduce(
+                                        (sum, noteVal) =>
+                                          sum + (counts[noteVal] ?? 0) * noteVal * PAISE_PER_RUPEE,
+                                        0,
+                                      );
+                                      return (
+                                        <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/50 p-3">
+                                          <p className="text-xs font-semibold text-[var(--text)]">
+                                            {t('dailyBook.cashCalculatorTitle')}
+                                          </p>
+                                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                                            {INR_DENOMINATIONS.map((denom) => (
+                                              <label
+                                                key={denom}
+                                                className="flex items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-xs"
+                                              >
+                                                <span className="font-semibold tabular-nums">
+                                                  {`${CURRENCY_SYMBOL}${denom}`}
+                                                </span>
+                                                <input
+                                                  type="number"
+                                                  min={0}
+                                                  inputMode="numeric"
+                                                  value={counts[denom] ?? ''}
+                                                  onChange={(e) => {
+                                                    const qty = Math.max(
+                                                      0,
+                                                      Math.floor(Number(e.target.value) || 0),
+                                                    );
+                                                    setDenomCounts((prev) => ({
+                                                      ...prev,
+                                                      [row.accountId]: {
+                                                        ...(prev[row.accountId] ?? {}),
+                                                        [denom]: qty,
+                                                      },
+                                                    }));
+                                                  }}
+                                                  className="w-12 bg-transparent text-right tabular-nums focus:outline-none"
+                                                  aria-label={`${CURRENCY_SYMBOL}${denom} notes`}
+                                                />
+                                              </label>
+                                            ))}
+                                          </div>
+                                          <div className="flex items-center justify-end gap-2">
+                                            <Button
+                                              size="sm"
+                                              variant="secondary"
+                                              onClick={() => {
+                                                setCountedDrafts((prev) => ({
+                                                  ...prev,
+                                                  [draftKey]: calcPaise,
+                                                }));
+                                                setCalcApplySeq((s) => s + 1);
+                                                setDenomOpenFor(null);
+                                              }}
+                                            >
+                                              {t('dailyBook.applyCount', {
+                                                amount: formatPaise(calcPaise),
+                                              })}
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })()
+                                  : null}
+                              </div>
+                            ) : null}
+
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                {isBalanced ? (
+                                  <span className="inline-flex items-center gap-1 text-[var(--in)]">
+                                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                    {t('dailyBook.balanced')}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-[var(--warning)]">
+                                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                                    {difference < 0
+                                      ? t('dailyBook.shortage', {
+                                          amount: formatPaise(Math.abs(difference)),
+                                        })
+                                      : t('dailyBook.excess', { amount: formatPaise(difference) })}
+                                  </span>
+                                )}
+                              </div>
+
+                              <Button
+                                size="sm"
+                                disabled={closeMutation.isPending}
+                                onClick={() => void handleCloseDay(row)}
+                              >
+                                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  {closeMutation.isPending
+                                    ? t('dailyBook.closingDay')
+                                    : t('dailyBook.closeDayButton')}
+                                </span>
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     ) : null}
                   </CardContent>
@@ -612,10 +702,13 @@ export function DailyBookPage() {
 
           {/* Day's Entries */}
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-3">
               <CardTitle>
                 {t('dailyBook.entriesForDay', { date: formatDisplayDate(selectedDate) })}
               </CardTitle>
+              <Badge variant="neutral">
+                {t('dailyBook.dayTotalEntries', { count: entries.length })}
+              </Badge>
             </CardHeader>
             <CardContent className="p-0">
               {entries.length === 0 ? (

@@ -1,15 +1,19 @@
+import { TXN_DIRECTIONS, type ExportFormat, type TxnDirection } from '@ledgr/shared';
 import {
-  DATE_RANGE_PRESETS,
-  TXN_DIRECTIONS,
-  type DateRangePreset,
-  type ExportFormat,
-  type TxnDirection,
-} from '@ledgr/shared';
-import { ArrowLeftRight, Ban, Download, Pencil, Plus, Search } from 'lucide-react';
+  ArrowLeftRight,
+  Ban,
+  CalendarX2,
+  Download,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { DateRangeFilter } from '@/components/shared/DateRangeFilter';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyText } from '@/components/shared/MoneyText';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -25,10 +29,11 @@ import { useCategories } from '@/features/categories/api';
 import { usePartyBalances } from '@/features/parties/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
-import { formatDisplayDate, resolveDateRangePreset } from '@/lib/date';
+import { formatDisplayDate, getTodayKolkata, resolveDateRangePreset } from '@/lib/date';
 import { downloadApiFile } from '@/lib/downloads';
 import { formatPaise } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { BulkVoidDialog, DeleteByDateDialog } from './BatchVoidDialogs';
 import { EditTransactionDialog } from './EditTransactionDialog';
 import { TransferDialog } from './TransferDialog';
 import { VoidTransactionDialog } from './VoidTransactionDialog';
@@ -64,6 +69,9 @@ export function TransactionsPage() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [editingTxn, setEditingTxn] = useState<TransactionRecord | null>(null);
   const [voidingTxn, setVoidingTxn] = useState<TransactionRecord | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkVoidOpen, setBulkVoidOpen] = useState(false);
+  const [deleteDateTarget, setDeleteDateTarget] = useState<string | null>(null);
   const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
 
   const accountsQuery = useAccountBalances(workspaceId);
@@ -96,8 +104,56 @@ export function TransactionsPage() {
     () => txnsQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [txnsQuery.data],
   );
+  const activeLoadedItems = useMemo(
+    () => allItems.filter((item) => item.status === 'active'),
+    [allItems],
+  );
+  const selectedTransactions = useMemo(
+    () => activeLoadedItems.filter((item) => selectedIds.has(item.id)),
+    [activeLoadedItems, selectedIds],
+  );
+  const allLoadedSelected =
+    activeLoadedItems.length > 0 && selectedTransactions.length === activeLoadedItems.length;
   const groupedDays = useMemo(() => groupTransactionsByDate(allItems), [allItems]);
   const summary = useMemo(() => computeFilteredTotals(allItems), [allItems]);
+
+  function toggleSelectId(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectDay(dayItems: readonly TransactionRecord[]) {
+    const activeDayIds = dayItems.filter((item) => item.status === 'active').map((item) => item.id);
+    if (activeDayIds.length === 0) return;
+
+    const allDaySelected = activeDayIds.every((id) => selectedIds.has(id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of activeDayIds) {
+        if (allDaySelected) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectAllShown() {
+    if (allLoadedSelected) {
+      setSelectedIds(new Set());
+      return;
+    }
+    setSelectedIds(new Set(activeLoadedItems.map((item) => item.id)));
+  }
 
   async function handleExport(format: ExportFormat) {
     if (!workspaceId) {
@@ -161,6 +217,21 @@ export function TransactionsPage() {
               </>
             ) : null}
 
+            {canVoidTransaction ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setDeleteDateTarget(
+                    filters.preset === 'single_day' ? filters.from : getTodayKolkata(),
+                  )
+                }
+              >
+                <CalendarX2 className="h-4 w-4 text-[var(--out)]" aria-hidden="true" />
+                <span>{t('transactions.deleteByDateButton')}</span>
+              </Button>
+            ) : null}
+
             {canAddTransaction ? (
               <>
                 <Button variant="secondary" size="sm" onClick={() => setTransferOpen(true)}>
@@ -180,26 +251,28 @@ export function TransactionsPage() {
       {/* Filter Bar */}
       <Card>
         <CardContent className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {DATE_RANGE_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => updateFilters({ preset: preset as DateRangePreset })}
-                  className={cn(
-                    'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
-                    filters.preset === preset
-                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-                      : 'bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]',
-                  )}
-                >
-                  {t(`datePresets.${preset}`)}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <DateRangeFilter
+              preset={filters.preset}
+              from={filters.from}
+              to={filters.to}
+              fyStartMonth={fyStartMonth}
+              onChange={(next) => updateFilters(next)}
+            />
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              {canVoidTransaction && activeLoadedItems.length > 0 ? (
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-muted)] select-none">
+                  <input
+                    type="checkbox"
+                    checked={allLoadedSelected}
+                    onChange={toggleSelectAllShown}
+                    className="h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                  />
+                  <span>{t('transactions.selectAllShown')}</span>
+                </label>
+              ) : null}
+
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-muted)] select-none">
                 <input
                   type="checkbox"
@@ -221,6 +294,7 @@ export function TransactionsPage() {
                   type="button"
                   onClick={() => {
                     setSearchDraft('');
+                    setSelectedIds(new Set());
                     setSearchParams(
                       buildTransactionSearchParams(getDefaultTransactionFilters(fyStartMonth)),
                       { replace: true },
@@ -233,23 +307,6 @@ export function TransactionsPage() {
               ) : null}
             </div>
           </div>
-
-          {filters.preset === 'custom' ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Input
-                type="date"
-                aria-label="From date"
-                value={filters.from}
-                onChange={(e) => updateFilters({ from: e.target.value })}
-              />
-              <Input
-                type="date"
-                aria-label="To date"
-                value={filters.to}
-                onChange={(e) => updateFilters({ to: e.target.value })}
-              />
-            </div>
-          ) : null}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
             <div className="relative lg:col-span-4">
@@ -352,6 +409,35 @@ export function TransactionsPage() {
         </Card>
       </div>
 
+      {/* Bulk Selection Action Bar */}
+      {canVoidTransaction && selectedTransactions.length > 0 ? (
+        <div
+          role="region"
+          aria-label="Bulk selection actions"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--surface)] px-4 py-3 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-semibold text-[var(--text)]">
+              {t('transactions.selectedCount', { count: selectedTransactions.length })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:underline"
+            >
+              {t('transactions.clearSelection')}
+            </button>
+          </div>
+
+          <Button variant="danger" size="sm" onClick={() => setBulkVoidOpen(true)}>
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {t('transactions.bulkDeleteButton', { count: selectedTransactions.length })}
+            </span>
+          </Button>
+        </div>
+      ) : null}
+
       {/* Date-grouped Transaction List */}
       {txnsQuery.isLoading ? (
         <div className="space-y-3">
@@ -386,102 +472,150 @@ export function TransactionsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {groupedDays.map((group) => (
-            <Card key={group.date}>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)]/60 px-4 py-2.5">
-                <h2 className="text-sm font-semibold text-[var(--text)]">
-                  {formatDisplayDate(group.date, 'EEE, dd MMM yyyy')}
-                </h2>
-                <div className="flex items-center gap-3 text-xs tabular-nums">
-                  <span className="text-[var(--in)]">+{formatPaise(group.inPaise)}</span>
-                  <span className="text-[var(--out)]">-{formatPaise(group.outPaise)}</span>
-                  <span className="font-semibold text-[var(--text)]">
-                    {t('transactions.dailyNet')}: {formatPaise(group.netPaise, { showSign: true })}
-                  </span>
+          {groupedDays.map((group) => {
+            const activeDayItems = group.items.filter((item) => item.status === 'active');
+            const allDaySelected =
+              activeDayItems.length > 0 && activeDayItems.every((item) => selectedIds.has(item.id));
+            return (
+              <Card key={group.date}>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)]/60 px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    {canVoidTransaction && activeDayItems.length > 0 ? (
+                      <input
+                        type="checkbox"
+                        checked={allDaySelected}
+                        onChange={() => toggleSelectDay(group.items)}
+                        aria-label={t('transactions.selectDay', {
+                          date: formatDisplayDate(group.date),
+                        })}
+                        className="h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+                      />
+                    ) : null}
+                    <h2 className="text-sm font-semibold text-[var(--text)]">
+                      {formatDisplayDate(group.date, 'EEE, dd MMM yyyy')}
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                    <span className="text-[var(--in)]">+{formatPaise(group.inPaise)}</span>
+                    <span className="text-[var(--out)]">-{formatPaise(group.outPaise)}</span>
+                    <span className="font-semibold text-[var(--text)]">
+                      {t('transactions.dailyNet')}:{' '}
+                      {formatPaise(group.netPaise, { showSign: true })}
+                    </span>
+                    {canVoidTransaction && activeDayItems.length > 0 ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteDateTarget(group.date)}
+                        className="h-7 gap-1 px-2 text-xs text-[var(--out)] hover:bg-[var(--out-bg)] hover:text-[var(--out)]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t('transactions.deleteDayShort')}</span>
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
 
-              <div className="divide-y divide-[var(--border)]">
-                {group.items.map((item) => {
-                  const isVoid = item.status === 'void';
-                  const isTransfer = item.transferGroupId !== null;
-                  return (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        'flex flex-wrap items-center justify-between gap-3 px-4 py-3',
-                        isVoid && 'opacity-55',
-                      )}
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={cn('text-sm font-medium', isVoid && 'line-through')}>
-                            {isTransfer
-                              ? `${item.accountName} (${t('transactions.transferBadge')})`
-                              : (item.categoryName ?? t('transactions.uncategorized'))}
-                          </span>
-                          <Badge variant="neutral">{item.accountName}</Badge>
-                          {item.partyName ? (
-                            <Badge variant="neutral">{item.partyName}</Badge>
+                <div className="divide-y divide-[var(--border)]">
+                  {group.items.map((item) => {
+                    const isVoid = item.status === 'void';
+                    const isTransfer = item.transferGroupId !== null;
+                    const isSelected = selectedIds.has(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          'flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors',
+                          isSelected && 'bg-[var(--accent)]/5',
+                          isVoid && 'opacity-55',
+                        )}
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          {canVoidTransaction ? (
+                            <input
+                              type="checkbox"
+                              disabled={isVoid}
+                              checked={isSelected}
+                              onChange={() => toggleSelectId(item.id)}
+                              aria-label={`${item.categoryName ?? t('transactions.uncategorized')} ${formatPaise(item.amountPaise)}`}
+                              className="h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--accent)] disabled:opacity-30"
+                            />
                           ) : null}
-                          {isTransfer ? (
-                            <Badge variant="accent">{t('transactions.transferBadge')}</Badge>
-                          ) : null}
-                          {isVoid ? (
-                            <Badge variant="warning" title={item.voidReason ?? undefined}>
-                              {t('transactions.voidBadge')}
-                            </Badge>
-                          ) : null}
-                        </div>
 
-                        {item.note || (isVoid && item.voidReason) ? (
-                          <p className="truncate text-xs text-[var(--text-muted)]">
-                            {item.note}
-                            {isVoid && item.voidReason
-                              ? `${item.note ? ' · ' : ''}${item.voidReason}`
-                              : ''}
-                          </p>
-                        ) : null}
-                      </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className={cn('text-sm font-medium', isVoid && 'line-through')}>
+                                {isTransfer
+                                  ? `${item.accountName} (${t('transactions.transferBadge')})`
+                                  : (item.categoryName ?? t('transactions.uncategorized'))}
+                              </span>
+                              <Badge variant="neutral">{item.accountName}</Badge>
+                              {item.partyName ? (
+                                <Badge variant="neutral">{item.partyName}</Badge>
+                              ) : null}
+                              {isTransfer ? (
+                                <Badge variant="accent">{t('transactions.transferBadge')}</Badge>
+                              ) : null}
+                              {isVoid ? (
+                                <Badge variant="warning" title={item.voidReason ?? undefined}>
+                                  {t('transactions.voidBadge')}
+                                </Badge>
+                              ) : null}
+                            </div>
 
-                      <div className="flex items-center gap-3">
-                        <MoneyText
-                          paise={item.amountPaise}
-                          direction={item.direction}
-                          className={cn('text-sm', isVoid && 'line-through')}
-                        />
-
-                        {!isVoid && (canEditTransaction || canVoidTransaction) ? (
-                          <div className="flex items-center gap-1">
-                            {canEditTransaction && !isTransfer ? (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setEditingTxn(item)}
-                                aria-label={t('common.edit')}
-                              >
-                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                              </Button>
-                            ) : null}
-                            {canVoidTransaction ? (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setVoidingTxn(item)}
-                                aria-label={t('transactions.voidConfirmButton')}
-                              >
-                                <Ban className="h-3.5 w-3.5 text-[var(--out)]" aria-hidden="true" />
-                              </Button>
+                            {item.note || (isVoid && item.voidReason) ? (
+                              <p className="truncate text-xs text-[var(--text-muted)]">
+                                {item.note}
+                                {isVoid && item.voidReason
+                                  ? `${item.note ? ' · ' : ''}${item.voidReason}`
+                                  : ''}
+                              </p>
                             ) : null}
                           </div>
-                        ) : null}
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <MoneyText
+                            paise={item.amountPaise}
+                            direction={item.direction}
+                            className={cn('text-sm', isVoid && 'line-through')}
+                          />
+
+                          {!isVoid && (canEditTransaction || canVoidTransaction) ? (
+                            <div className="flex items-center gap-1">
+                              {canEditTransaction && !isTransfer ? (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setEditingTxn(item)}
+                                  aria-label={t('common.edit')}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Button>
+                              ) : null}
+                              {canVoidTransaction ? (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setVoidingTxn(item)}
+                                  aria-label={t('transactions.voidConfirmButton')}
+                                >
+                                  <Ban
+                                    className="h-3.5 w-3.5 text-[var(--out)]"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          ))}
+                    );
+                  })}
+                </div>
+              </Card>
+            );
+          })}
 
           {txnsQuery.hasNextPage ? (
             <div className="flex justify-center pt-2">
@@ -511,6 +645,23 @@ export function TransactionsPage() {
         onOpenChange={(open) => {
           if (!open) setVoidingTxn(null);
         }}
+      />
+      <BulkVoidDialog
+        open={bulkVoidOpen}
+        selectedTransactions={selectedTransactions}
+        accounts={accountsQuery.data ?? []}
+        onOpenChange={setBulkVoidOpen}
+        onSuccess={() => setSelectedIds(new Set())}
+      />
+      <DeleteByDateDialog
+        open={Boolean(deleteDateTarget)}
+        initialDate={deleteDateTarget ?? getTodayKolkata()}
+        initialAccountId={filters.accountId}
+        accounts={accountsQuery.data ?? []}
+        onOpenChange={(open) => {
+          if (!open) setDeleteDateTarget(null);
+        }}
+        onSuccess={() => setSelectedIds(new Set())}
       />
     </div>
   );

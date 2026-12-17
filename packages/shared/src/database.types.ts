@@ -795,6 +795,14 @@ export type Database = {
         Args: { p_token_hash: string }
         Returns: string
       }
+      bulk_void_transactions: {
+        Args: {
+          p_reason: string
+          p_transaction_ids: string[]
+          p_workspace_id: string
+        }
+        Returns: number
+      }
       change_member_role: {
         Args: {
           p_new_role: Database["public"]["Enums"]["member_role"]
@@ -941,6 +949,14 @@ export type Database = {
         Args: { p_account_ids: string[]; p_workspace_id: string }
         Returns: undefined
       }
+      reset_workspace_data: {
+        Args: {
+          p_confirmation_name: string
+          p_reset_opening_balances?: boolean
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       undo_import_batch: {
         Args: { p_batch_id: string; p_reason?: string }
         Returns: undefined
@@ -952,6 +968,15 @@ export type Database = {
       void_transaction: {
         Args: { p_reason: string; p_transaction_id: string }
         Returns: undefined
+      }
+      void_transactions_by_date: {
+        Args: {
+          p_account_id?: string
+          p_reason: string
+          p_txn_date: string
+          p_workspace_id: string
+        }
+        Returns: number
       }
       workspace_role: {
         Args: { ws_id: string }

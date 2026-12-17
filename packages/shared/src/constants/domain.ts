@@ -16,6 +16,8 @@ export const EXPORT_MAX_ROWS = 50_000;
 export const RECENT_ENTRIES_LIMIT = 8;
 export const ATTENTION_DAYS_LIMIT = 10;
 export const UNDO_VOID_REASON = 'Undone by user';
+export const ALL_TIME_START_DATE = '2000-01-01';
+export const LAST_30_DAYS_OFFSET = -29;
 
 export const DATE_RANGE_PRESETS = [
   'today',
@@ -23,7 +25,10 @@ export const DATE_RANGE_PRESETS = [
   'this_week',
   'this_month',
   'last_month',
+  'last_30_days',
   'this_fy',
+  'all_time',
+  'single_day',
   'custom',
 ] as const;
 export type DateRangePreset = (typeof DATE_RANGE_PRESETS)[number];

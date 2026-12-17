@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_KINDS,
+  ALL_TIME_START_DATE,
   API_ROUTES,
   API_ROUTE_PATTERNS,
+  BulkVoidTransactionsSchema,
   CAPABILITIES,
   CATEGORY_KINDS,
   CloseDaySchema,
@@ -12,6 +14,7 @@ import {
   CreateTransactionSchema,
   CreateTransferSchema,
   CreateWorkspaceSchema,
+  DATE_RANGE_PRESETS,
   DayBookReportQuerySchema,
   EXPORT_FORMATS,
   ExportTransactionsQuerySchema,
@@ -35,6 +38,7 @@ import {
   RecordPartySettlementSchema,
   ReopenDaySchema,
   ResetPasswordSchema,
+  ResetWorkspaceDataSchema,
   ROLE_CAPABILITIES,
   SignupSchema,
   TxnDirectionSchema,
@@ -44,6 +48,7 @@ import {
   UpdateTransactionSchema,
   UpdateWorkspaceSettingsSchema,
   VoidTransactionSchema,
+  VoidTransactionsByDateSchema,
   WEB_ROUTES,
   WORKSPACE_ROLES,
   type Capability,
@@ -431,5 +436,40 @@ describe('@ledgr/shared ledger, party, and import schemas', () => {
         ],
       }).success,
     ).toBe(false);
+  });
+
+  it('validates bulk void, date void, workspace reset schemas, and expanded date presets', () => {
+    expect(DATE_RANGE_PRESETS).toContain('last_30_days');
+    expect(DATE_RANGE_PRESETS).toContain('all_time');
+    expect(DATE_RANGE_PRESETS).toContain('single_day');
+    expect(ALL_TIME_START_DATE).toBe('2000-01-01');
+
+    expect(
+      BulkVoidTransactionsSchema.safeParse({
+        transactionIds: [UUID_1, UUID_2],
+        reason: 'Duplicate entries',
+      }).success,
+    ).toBe(true);
+    expect(
+      BulkVoidTransactionsSchema.safeParse({ transactionIds: [], reason: 'Test' }).success,
+    ).toBe(false);
+
+    expect(
+      VoidTransactionsByDateSchema.safeParse({
+        txnDate: '2026-12-16',
+        accountId: null,
+        reason: 'Cleared test entries',
+      }).success,
+    ).toBe(true);
+    expect(
+      VoidTransactionsByDateSchema.safeParse({ txnDate: '16-12-2026', reason: 'Bad date' }).success,
+    ).toBe(false);
+
+    const resetValid = ResetWorkspaceDataSchema.safeParse({ confirmationName: 'Daily Ledger' });
+    expect(resetValid.success).toBe(true);
+    if (resetValid.success) {
+      expect(resetValid.data.resetOpeningBalances).toBe(true);
+    }
+    expect(ResetWorkspaceDataSchema.safeParse({ confirmationName: '   ' }).success).toBe(false);
   });
 });

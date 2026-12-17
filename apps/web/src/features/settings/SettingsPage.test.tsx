@@ -13,17 +13,20 @@ const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
 const USER_ID = '22222222-2222-4222-8222-222222222222';
 
 const mockUpdate = vi.fn();
+const mockRpc = vi.fn();
 const mockToastSuccess = vi.fn();
+const mockToastError = vi.fn();
 
 vi.mock('sonner', () => ({
   toast: {
     success: (...args: unknown[]) => mockToastSuccess(...args),
-    error: vi.fn(),
+    error: (...args: unknown[]) => mockToastError(...args),
   },
 }));
 
 vi.mock('@/lib/supabase', () => ({
   getSupabaseClient: () => ({
+    rpc: mockRpc,
     from: (table: string) => {
       if (table === 'account_balances') {
         return {
@@ -150,5 +153,145 @@ describe('SettingsPage without staff rules', () => {
       });
       expect(mockToastSuccess).toHaveBeenCalled();
     });
+  });
+
+  it('requires exact workspace name confirmation before resetting all data as owner', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: { voided_transactions: 14, voided_party_entries: 3, reopened_days: 2 },
+      error: null,
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+              <AuthContext.Provider
+                value={{
+                  session: null,
+                  user: { id: USER_ID, email: 'owner@ledgr.app' } as never,
+                  isLoading: false,
+                  isRecovery: false,
+                  signOut: vi.fn(),
+                  clearRecovery: vi.fn(),
+                }}
+              >
+                <WorkspaceContext.Provider
+                  value={{
+                    memberships: [
+                      { workspaceId: WORKSPACE_ID, role: 'owner', workspaceName: 'Daily Ledger' },
+                    ],
+                    activeWorkspace: {
+                      workspaceId: WORKSPACE_ID,
+                      role: 'owner',
+                      workspaceName: 'Daily Ledger',
+                    },
+                    workspaceDetails: {
+                      id: WORKSPACE_ID,
+                      name: 'Daily Ledger',
+                      currency: 'INR',
+                      fy_start_month: 4,
+                      staff_backdate_days: 0,
+                      created_by: USER_ID,
+                      created_at: '2026-12-01T00:00:00Z',
+                      updated_at: '2026-12-01T00:00:00Z',
+                    },
+                    isLoading: false,
+                    isError: false,
+                    refetch: vi.fn(),
+                    setActiveWorkspaceId: vi.fn(),
+                  }}
+                >
+                  <SettingsPage />
+                </WorkspaceContext.Provider>
+              </AuthContext.Provider>
+            </MemoryRouter>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </I18nextProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /reset all data/i }));
+    const confirmBtn = screen.getByRole('button', { name: /yes, reset all data/i });
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/type "daily ledger" to confirm/i), {
+      target: { value: 'Wrong Name' },
+    });
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/type "daily ledger" to confirm/i), {
+      target: { value: 'Daily Ledger' },
+    });
+    expect(confirmBtn).toBeEnabled();
+
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(mockRpc).toHaveBeenCalledWith('reset_workspace_data', {
+        p_workspace_id: WORKSPACE_ID,
+        p_confirmation_name: 'Daily Ledger',
+        p_reset_opening_balances: true,
+      });
+      expect(mockToastSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it('hides Danger Zone reset option for non-owner roles', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+              <AuthContext.Provider
+                value={{
+                  session: null,
+                  user: { id: USER_ID, email: 'admin@ledgr.app' } as never,
+                  isLoading: false,
+                  isRecovery: false,
+                  signOut: vi.fn(),
+                  clearRecovery: vi.fn(),
+                }}
+              >
+                <WorkspaceContext.Provider
+                  value={{
+                    memberships: [
+                      { workspaceId: WORKSPACE_ID, role: 'admin', workspaceName: 'Daily Ledger' },
+                    ],
+                    activeWorkspace: {
+                      workspaceId: WORKSPACE_ID,
+                      role: 'admin',
+                      workspaceName: 'Daily Ledger',
+                    },
+                    workspaceDetails: {
+                      id: WORKSPACE_ID,
+                      name: 'Daily Ledger',
+                      currency: 'INR',
+                      fy_start_month: 4,
+                      staff_backdate_days: 0,
+                      created_by: USER_ID,
+                      created_at: '2026-12-01T00:00:00Z',
+                      updated_at: '2026-12-01T00:00:00Z',
+                    },
+                    isLoading: false,
+                    isError: false,
+                    refetch: vi.fn(),
+                    setActiveWorkspaceId: vi.fn(),
+                  }}
+                >
+                  <SettingsPage />
+                </WorkspaceContext.Provider>
+              </AuthContext.Provider>
+            </MemoryRouter>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </I18nextProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: /reset all data/i })).not.toBeInTheDocument();
   });
 });

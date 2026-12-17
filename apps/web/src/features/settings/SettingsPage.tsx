@@ -1,7 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { UpdateWorkspaceSettingsSchema, type UpdateWorkspaceSettingsInput } from '@ledgr/shared';
+import {
+  ResetWorkspaceDataSchema,
+  UpdateWorkspaceSettingsSchema,
+  type UpdateWorkspaceSettingsInput,
+} from '@ledgr/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, FileSpreadsheet, History, Lock, Moon, Sun, Wallet } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronRight,
+  FileSpreadsheet,
+  History,
+  Lock,
+  Moon,
+  Sun,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +26,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,7 +40,11 @@ import {
 import { useAccountBalances } from '@/features/accounts/api';
 import { TextField } from '@/features/auth/TextField';
 import { useAuth } from '@/features/auth/auth-context';
-import { readLastAccountId, writeLastAccountId } from '@/features/transactions/api';
+import {
+  readLastAccountId,
+  useResetWorkspaceData,
+  writeLastAccountId,
+} from '@/features/transactions/api';
 import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { getSupabaseClient } from '@/lib/supabase';
@@ -62,6 +81,12 @@ export function SettingsPage() {
   const [fullNameDraft, setFullNameDraft] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [defaultAccountId, setDefaultAccountId] = useState<string>(() => readLastAccountId() ?? '');
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetOpeningBalances, setResetOpeningBalances] = useState(true);
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  const resetMutation = useResetWorkspaceData(workspaceId);
 
   const fullName = fullNameDraft ?? profileQuery.data?.full_name ?? '';
 
@@ -151,6 +176,39 @@ export function SettingsPage() {
       return;
     }
     writeLastAccountId(accountId);
+  }
+
+  async function handleConfirmReset(event: FormEvent) {
+    event.preventDefault();
+    if (!workspaceDetails || !canManageWorkspaceSettings) return;
+    setResetError(null);
+
+    const parsed = ResetWorkspaceDataSchema.safeParse({
+      confirmationName: resetConfirmText,
+      resetOpeningBalances,
+    });
+
+    if (
+      !parsed.success ||
+      parsed.data.confirmationName.trim().toLowerCase() !==
+        workspaceDetails.name.trim().toLowerCase()
+    ) {
+      setResetError(t('workspace.settings.resetConfirmMismatch'));
+      return;
+    }
+
+    try {
+      const result = await resetMutation.mutateAsync(parsed.data);
+      toast.success(
+        t('workspace.settings.resetSuccessToast', {
+          txns: result?.voided_transactions ?? 0,
+        }),
+      );
+      setResetConfirmText('');
+      setResetDialogOpen(false);
+    } catch {
+      setResetError(t('workspace.settings.resetErrorToast'));
+    }
   }
 
   return (
@@ -386,7 +444,121 @@ export function SettingsPage() {
             </Link>
           </CardContent>
         </Card>
+
+        {/* Card 5: Danger Zone — Owner Only */}
+        {canManageWorkspaceSettings && workspaceDetails ? (
+          <Card className="border-[var(--out)]/30 lg:col-span-2">
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <CardTitle className="flex items-center gap-2 text-[var(--out)]">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('workspace.settings.dangerZoneTitle')}</span>
+                </CardTitle>
+                <CardDescription>{t('workspace.settings.dangerZoneDescription')}</CardDescription>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {t('workspace.settings.resetKeepsHint')}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => {
+                  setResetConfirmText('');
+                  setResetOpeningBalances(true);
+                  setResetError(null);
+                  setResetDialogOpen(true);
+                }}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <span>{t('workspace.settings.resetButton')}</span>
+              </Button>
+            </CardHeader>
+          </Card>
+        ) : null}
       </div>
+
+      {workspaceDetails ? (
+        <Dialog
+          open={resetDialogOpen}
+          onOpenChange={(open) => {
+            if (!resetMutation.isPending) {
+              setResetDialogOpen(open);
+            }
+          }}
+          title={t('workspace.settings.resetDialogTitle')}
+        >
+          <form onSubmit={handleConfirmReset} className="space-y-4">
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--out)]/35 bg-[var(--out-bg)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text)]">
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--out)]"
+                aria-hidden="true"
+              />
+              <div className="space-y-1">
+                <p className="font-medium text-[var(--out)]">
+                  {t('workspace.settings.resetWarning')}
+                </p>
+                <p className="text-[var(--text-muted)]">{t('workspace.settings.resetKeepsHint')}</p>
+              </div>
+            </div>
+
+            {resetError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-[var(--out)]/30 bg-[var(--out-bg)] px-3 py-2 text-sm text-[var(--out)]"
+              >
+                {resetError}
+              </div>
+            ) : null}
+
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/50 px-3 py-2.5 text-xs font-medium text-[var(--text)] select-none">
+              <input
+                type="checkbox"
+                checked={resetOpeningBalances}
+                onChange={(e) => setResetOpeningBalances(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--border)] accent-[var(--accent)]"
+              />
+              <span>{t('workspace.settings.resetOpeningBalancesLabel')}</span>
+            </label>
+
+            <div className="space-y-1.5">
+              <label htmlFor="reset-confirm-name" className="block text-sm font-medium">
+                {t('workspace.settings.resetConfirmInputLabel', { name: workspaceDetails.name })}
+              </label>
+              <Input
+                id="reset-confirm-name"
+                autoFocus
+                value={resetConfirmText}
+                onChange={(e) => setResetConfirmText(e.target.value)}
+                placeholder={t('workspace.settings.resetConfirmInputPlaceholder')}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={resetMutation.isPending}
+                onClick={() => setResetDialogOpen(false)}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={
+                  resetMutation.isPending ||
+                  resetConfirmText.trim().toLowerCase() !==
+                    workspaceDetails.name.trim().toLowerCase()
+                }
+              >
+                {resetMutation.isPending
+                  ? t('workspace.settings.resetting')
+                  : t('workspace.settings.resetConfirmAction')}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
     </div>
   );
 }

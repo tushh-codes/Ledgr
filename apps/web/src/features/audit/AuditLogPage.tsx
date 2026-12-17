@@ -1,7 +1,9 @@
+import { type DateRangePreset } from '@ledgr/shared';
 import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import { Eye, History, RotateCcw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DateRangeFilter } from '@/components/shared/DateRangeFilter';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
@@ -58,11 +60,15 @@ function getActionBadgeVariant(action: string): BadgeProps['variant'] {
 
 export function AuditLogPage() {
   const { t } = useTranslation();
-  const { activeWorkspace } = useWorkspace();
+  const { activeWorkspace, workspaceDetails } = useWorkspace();
   const workspaceId = activeWorkspace?.workspaceId;
+  const fyStartMonth = workspaceDetails?.fy_start_month ?? 4;
 
   const [entityFilter, setEntityFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
+  const [datePreset, setDatePreset] = useState<DateRangePreset>('today');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLog, setSelectedLog] = useState<AuditRow | null>(null);
   const [showRawJson, setShowRawJson] = useState(false);
@@ -80,7 +86,7 @@ export function AuditLogPage() {
     [accountsQuery.data, categoriesQuery.data, partiesQuery.data],
   );
 
-  const filterKey = `${entityFilter}|${actionFilter}`;
+  const filterKey = `${entityFilter}|${actionFilter}|${dateFrom}|${dateTo}`;
   const auditQuery = useInfiniteQuery<
     AuditPageResult,
     Error,
@@ -105,6 +111,8 @@ export function AuditLogPage() {
 
       if (entityFilter) query = query.eq('entity_type', entityFilter);
       if (actionFilter) query = query.eq('action', actionFilter);
+      if (dateFrom) query = query.gte('created_at', `${dateFrom}T00:00:00+05:30`);
+      if (dateTo) query = query.lte('created_at', `${dateTo}T23:59:59.999+05:30`);
       if (pageParam) {
         query = query.or(
           `created_at.lt.${pageParam.createdAt},and(created_at.eq.${pageParam.createdAt},id.lt.${pageParam.id})`,
@@ -149,7 +157,9 @@ export function AuditLogPage() {
       });
   }, [allLogs, lookups, searchQuery, t]);
 
-  const hasActiveFilters = Boolean(entityFilter || actionFilter || searchQuery.trim());
+  const hasActiveFilters = Boolean(
+    entityFilter || actionFilter || dateFrom || dateTo || searchQuery.trim(),
+  );
   const selectedDiffs = useMemo(
     () => (selectedLog ? buildAuditFieldDiffs(selectedLog, lookups) : []),
     [lookups, selectedLog],
@@ -161,7 +171,24 @@ export function AuditLogPage() {
 
       {/* Filter Toolbar */}
       <Card>
-        <CardContent className="p-4">
+        <CardContent className="space-y-3 p-4">
+          <DateRangeFilter
+            preset={datePreset}
+            from={dateFrom}
+            to={dateTo}
+            fyStartMonth={fyStartMonth}
+            allowClear
+            onChange={(next) => {
+              setDatePreset(next.preset);
+              setDateFrom(next.from);
+              setDateTo(next.to);
+            }}
+            onClear={() => {
+              setDateFrom('');
+              setDateTo('');
+            }}
+          />
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <Search
@@ -213,6 +240,8 @@ export function AuditLogPage() {
                   onClick={() => {
                     setEntityFilter('');
                     setActionFilter('');
+                    setDateFrom('');
+                    setDateTo('');
                     setSearchQuery('');
                   }}
                 >

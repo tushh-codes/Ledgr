@@ -65,5 +65,19 @@ describe('date helpers', () => {
       from: '2027-01-01',
       to: '2027-01-10',
     });
+
+    // Last 30 days, all time, and single day
+    expect(resolveDateRangePreset('last_30_days', 4, refTue)).toEqual({
+      from: '2026-11-16',
+      to: '2026-12-15',
+    });
+    expect(resolveDateRangePreset('all_time', 4, refTue)).toEqual({
+      from: '2000-01-01',
+      to: '2026-12-15',
+    });
+    expect(resolveDateRangePreset('single_day', 4, refTue)).toEqual({
+      from: '2026-12-15',
+      to: '2026-12-15',
+    });
   });
 });

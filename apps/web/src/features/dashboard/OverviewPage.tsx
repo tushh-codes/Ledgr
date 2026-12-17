@@ -1,15 +1,15 @@
-import { DATE_RANGE_PRESETS, type DateRangePreset } from '@ledgr/shared';
+import { type DateRangePreset } from '@ledgr/shared';
 import { AlertTriangle, ChevronRight, LayoutDashboard, Plus } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { DateRangeFilter } from '@/components/shared/DateRangeFilter';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { MoneyText } from '@/components/shared/MoneyText';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WEB_ROUTES } from '@/config/constants';
 import { useAccountBalances } from '@/features/accounts/api';
@@ -19,7 +19,6 @@ import { usePermissions } from '@/features/workspace/usePermissions';
 import { useWorkspace } from '@/features/workspace/workspace-context';
 import { formatDisplayDate, resolveDateRangePreset } from '@/lib/date';
 import { formatPaise } from '@/lib/money';
-import { cn } from '@/lib/utils';
 import {
   useDashboardSeries,
   useDashboardSummary,
@@ -45,7 +44,10 @@ export function OverviewPage() {
   );
 
   const range = useMemo(
-    () => (preset === 'custom' ? customRange : resolveDateRangePreset(preset, fyStartMonth)),
+    () =>
+      preset === 'custom' || preset === 'single_day'
+        ? customRange
+        : resolveDateRangePreset(preset, fyStartMonth),
     [preset, customRange, fyStartMonth],
   );
 
@@ -90,72 +92,92 @@ export function OverviewPage() {
         <>
           {/* Top KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-xs font-medium text-[var(--text-muted)]">
-                  {t('dashboard.totalBalance')}
-                </p>
-                {summaryQuery.isLoading || !summary ? (
-                  <Skeleton className="mt-2 h-8 w-32" />
-                ) : (
-                  <MoneyText
-                    paise={summary.totalBalancePaise}
-                    className="mt-1 text-2xl font-bold"
-                  />
-                )}
-              </CardContent>
-            </Card>
+            <Link
+              to={WEB_ROUTES.ACCOUNTS}
+              className="block rounded-2xl transition-transform hover:-translate-y-0.5"
+            >
+              <Card className="h-full hover:border-[var(--accent)]/40">
+                <CardContent className="p-4">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
+                    {t('dashboard.totalBalance')}
+                  </p>
+                  {summaryQuery.isLoading || !summary ? (
+                    <Skeleton className="mt-2 h-8 w-32" />
+                  ) : (
+                    <MoneyText
+                      paise={summary.totalBalancePaise}
+                      className="mt-1 text-2xl font-bold"
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-xs font-medium text-[var(--text-muted)]">
-                  {t('dashboard.todayIn')}
-                </p>
-                {summaryQuery.isLoading || !summary ? (
-                  <Skeleton className="mt-2 h-8 w-28" />
-                ) : (
-                  <MoneyText
-                    paise={summary.todayInPaise}
-                    direction="in"
-                    className="mt-1 text-2xl font-bold"
-                  />
-                )}
-              </CardContent>
-            </Card>
+            <Link
+              to={`${WEB_ROUTES.TRANSACTIONS}?preset=today&direction=in`}
+              className="block rounded-2xl transition-transform hover:-translate-y-0.5"
+            >
+              <Card className="h-full hover:border-[var(--accent)]/40">
+                <CardContent className="p-4">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
+                    {t('dashboard.todayIn')}
+                  </p>
+                  {summaryQuery.isLoading || !summary ? (
+                    <Skeleton className="mt-2 h-8 w-28" />
+                  ) : (
+                    <MoneyText
+                      paise={summary.todayInPaise}
+                      direction="in"
+                      className="mt-1 text-2xl font-bold"
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-xs font-medium text-[var(--text-muted)]">
-                  {t('dashboard.todayOut')}
-                </p>
-                {summaryQuery.isLoading || !summary ? (
-                  <Skeleton className="mt-2 h-8 w-28" />
-                ) : (
-                  <MoneyText
-                    paise={summary.todayOutPaise}
-                    direction="out"
-                    className="mt-1 text-2xl font-bold"
-                  />
-                )}
-              </CardContent>
-            </Card>
+            <Link
+              to={`${WEB_ROUTES.TRANSACTIONS}?preset=today&direction=out`}
+              className="block rounded-2xl transition-transform hover:-translate-y-0.5"
+            >
+              <Card className="h-full hover:border-[var(--accent)]/40">
+                <CardContent className="p-4">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
+                    {t('dashboard.todayOut')}
+                  </p>
+                  {summaryQuery.isLoading || !summary ? (
+                    <Skeleton className="mt-2 h-8 w-28" />
+                  ) : (
+                    <MoneyText
+                      paise={summary.todayOutPaise}
+                      direction="out"
+                      className="mt-1 text-2xl font-bold"
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-xs font-medium text-[var(--text-muted)]">
-                  {t('dashboard.monthNet')}
-                </p>
-                {summaryQuery.isLoading || !summary ? (
-                  <Skeleton className="mt-2 h-8 w-28" />
-                ) : (
-                  <MoneyText
-                    paise={summary.monthNetPaise}
-                    showSign
-                    className="mt-1 text-2xl font-bold"
-                  />
-                )}
-              </CardContent>
-            </Card>
+            <Link
+              to={WEB_ROUTES.TRANSACTIONS}
+              className="block rounded-2xl transition-transform hover:-translate-y-0.5"
+            >
+              <Card className="h-full hover:border-[var(--accent)]/40">
+                <CardContent className="p-4">
+                  <p className="text-xs font-medium text-[var(--text-muted)]">
+                    {t('dashboard.monthNet')}
+                  </p>
+                  {summaryQuery.isLoading || !summary ? (
+                    <Skeleton className="mt-2 h-8 w-28" />
+                  ) : (
+                    <MoneyText
+                      paise={summary.monthNetPaise}
+                      showSign
+                      className="mt-1 text-2xl font-bold"
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
           </div>
 
           {/* Account Balance Chips */}
@@ -180,51 +202,17 @@ export function OverviewPage() {
           ) : null}
 
           {/* Date Range Filter for Charts */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {DATE_RANGE_PRESETS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => {
-                    setPreset(item);
-                    if (item !== 'custom') {
-                      setCustomRange(resolveDateRangePreset(item, fyStartMonth));
-                    }
-                  }}
-                  className={cn(
-                    'rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors',
-                    preset === item
-                      ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
-                      : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]',
-                  )}
-                >
-                  {t(`datePresets.${item}`)}
-                </button>
-              ))}
-            </div>
-
-            {preset === 'custom' ? (
-              <div className="flex items-center gap-2">
-                <Input
-                  type="date"
-                  aria-label="From date"
-                  containerClassName="w-38"
-                  value={customRange.from}
-                  onChange={(e) => setCustomRange((r) => ({ ...r, from: e.target.value }))}
-                  className="h-8 text-xs"
-                />
-                <Input
-                  type="date"
-                  aria-label="To date"
-                  containerClassName="w-38"
-                  value={customRange.to}
-                  onChange={(e) => setCustomRange((r) => ({ ...r, to: e.target.value }))}
-                  className="h-8 text-xs"
-                />
-              </div>
-            ) : null}
-          </div>
+          <DateRangeFilter
+            preset={preset}
+            from={range.from}
+            to={range.to}
+            fyStartMonth={fyStartMonth}
+            variant="bordered"
+            onChange={(next) => {
+              setPreset(next.preset);
+              setCustomRange({ from: next.from, to: next.to });
+            }}
+          />
 
           {/* Lazy-loaded Recharts */}
           <Suspense
@@ -325,7 +313,7 @@ export function OverviewPage() {
                   (attentionQuery.data ?? []).map((item) => (
                     <Link
                       key={`${item.summaryDate}-${item.accountId}`}
-                      to={WEB_ROUTES.DAILY_BOOK}
+                      to={`${WEB_ROUTES.DAILY_BOOK}?date=${item.summaryDate}`}
                       className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-3 py-2.5 transition-colors hover:bg-[var(--surface-muted)]"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">

@@ -8,7 +8,12 @@ import {
   startOfWeek,
   subMonths,
 } from 'date-fns';
-import { BUSINESS_TIMEZONE, DEFAULT_FY_START_MONTH } from '@/config/constants';
+import {
+  ALL_TIME_START_DATE,
+  BUSINESS_TIMEZONE,
+  DEFAULT_FY_START_MONTH,
+  LAST_30_DAYS_OFFSET,
+} from '@/config/constants';
 
 const kolkataIsoFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: BUSINESS_TIMEZONE,
@@ -81,12 +86,18 @@ export function resolveDateRangePreset(
         to: format(endOfMonth(prev), 'yyyy-MM-dd'),
       };
     }
+    case 'last_30_days':
+      return { from: shiftIsoDate(todayStr, LAST_30_DAYS_OFFSET), to: todayStr };
     case 'this_fy': {
       const currentMonth = today.getMonth() + 1;
       const fyYear = currentMonth >= fyStartMonth ? today.getFullYear() : today.getFullYear() - 1;
       const fyStart = new Date(fyYear, fyStartMonth - 1, 1);
       return { from: format(fyStart, 'yyyy-MM-dd'), to: todayStr };
     }
+    case 'all_time':
+      return { from: ALL_TIME_START_DATE, to: todayStr };
+    case 'single_day':
+      return { from: todayStr, to: todayStr };
     case 'custom':
     default:
       return { from: format(startOfMonth(today), 'yyyy-MM-dd'), to: todayStr };
