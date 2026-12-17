@@ -8,7 +8,7 @@ export default defineConfig({
       ignoreDeprecations: '6.0',
     },
   },
-  clean: true,
+  clean: false,
   sourcemap: true,
   target: 'es2023',
 });
